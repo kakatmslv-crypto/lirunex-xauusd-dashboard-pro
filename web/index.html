@@ -1,0 +1,1870 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0c1018" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Lirunex XAU" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" type="image/png" sizes="192x192" href="assets/app_icon_192.png" />
+  <link rel="shortcut icon" type="image/png" href="assets/app_icon_192.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png" />
+  <meta property="og:title" content="Lirunex XAUUSD Web Trading Dashboard Pro" />
+  <meta property="og:description" content="8-Model Quant Math + ICT Smart Money + Order Flow + 24/7 Telegram Gold Terminal" />
+  <meta property="og:image" content="https://lirunex-xauusd-dashboard-pro-kyci.vercel.app/assets/brand_banner.jpg" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:image" content="https://lirunex-xauusd-dashboard-pro-kyci.vercel.app/assets/brand_banner.jpg" />
+  <title>Lirunex XAUUSD Web Trading Dashboard Pro</title>
+  <link rel="stylesheet" href="styles.css?v=20261219fastdxy" />
+</head>
+<body>
+  <!-- Security Login & Membership Gate (7-Day Free Trial, PRO $15, ULTRA $30 • Google & Telegram) -->
+  <div id="auth-gate" class="auth-gate">
+    <div class="auth-card auth-card-wide">
+      <div class="auth-banner">
+        <img src="assets/brand_banner.jpg" alt="Lirunex XAUUSD Pro" />
+      </div>
+      <div class="auth-head">
+        <img src="assets/app_icon_192.png" alt="Lirunex Au Shield" class="auth-logo" />
+        <div>
+          <div class="auth-title">&#x1F512; LIRUNEX XAU &amp; BTC PRO ACCESS</div>
+          <div class="auth-sub">សាកល្បងឥតគិតថ្លៃ ៧ ថ្ងៃ &bull; PRO $15/ខែ &bull; ULTRA $30/ខែ &bull; Google / Telegram</div>
+        </div>
+      </div>
+
+      <!-- Mode Switcher: Sign In vs Register -->
+      <div class="auth-mode-tabs" id="auth-mode-tabs">
+        <button type="button" class="auth-mode-btn active" data-amode="login">&#x1F511; Sign In / ចូលគណនី</button>
+        <button type="button" class="auth-mode-btn" data-amode="register">&#x1F680; Register (Free 7 Days)</button>
+      </div>
+
+      <!-- 3-Tier Membership Selector (Always visible on front screen) -->
+      <div id="auth-plan-picker" class="auth-plan-grid">
+        <button type="button" class="auth-plan-card active" data-aplan="TRIAL_7D">
+          <div class="apc-badge free">FREE 7 DAYS</div>
+          <div class="apc-price">$0 <span>/ 7ថ្ងៃ</span></div>
+          <div class="apc-desc">សាកល្បង ៧ ថ្ងៃ &bull; &#x274C; គ្មាន Heatmap</div>
+        </button>
+        <button type="button" class="auth-plan-card" data-aplan="PRO">
+          <div class="apc-badge pro">PRO</div>
+          <div class="apc-price">$15 <span>/ ខែ</span></div>
+          <div class="apc-desc">Signals + 31 Math &bull; &#x274C; គ្មាន Heatmap</div>
+        </button>
+        <button type="button" class="auth-plan-card" data-aplan="ULTRA">
+          <div class="apc-badge ultra">ULTRA</div>
+          <div class="apc-price">$30 <span>/ ខែ</span></div>
+          <div class="apc-desc">&#x1F525; Heatmap Pro + ALL-AI + Insider</div>
+        </button>
+      </div>
+
+      <!-- Quick OAuth Buttons: Google & Telegram -->
+      <div class="auth-oauth-row">
+        <button type="button" id="btn-auth-google" class="oauth-btn google">
+          <span class="oauth-ico">G</span> Register / Login with Google
+        </button>
+        <button type="button" id="btn-auth-telegram" class="oauth-btn telegram">
+          <span class="oauth-ico">&#x2708;&#xFE0F;</span> Register / Login with Telegram
+        </button>
+      </div>
+
+      <!-- Google Quick Register / Sign-In Panel -->
+      <div id="auth-google-box" class="auth-oauth-box hidden">
+        <div class="auth-oauth-hdr">&#x1F310; Google Account (7-Day Free Trial / PRO / ULTRA)</div>
+        <div id="google-gsi-slot"></div>
+        <div class="auth-field">
+          <label for="auth-g-email">Gmail / Google Email</label>
+          <input id="auth-g-email" type="email" placeholder="example@gmail.com" />
+        </div>
+        <div class="auth-field">
+          <label for="auth-g-name">Display Name / ឈ្មោះ</label>
+          <input id="auth-g-name" type="text" placeholder="Your Google Name..." />
+        </div>
+        <div class="auth-oauth-actions">
+          <button type="button" id="btn-g-submit" class="auth-submit-btn">&#x2705; Continue with Google</button>
+          <button type="button" class="close-btn" data-close-oauth="1">Cancel</button>
+        </div>
+      </div>
+
+      <!-- Telegram Quick Register / Sign-In Panel -->
+      <div id="auth-tg-box" class="auth-oauth-box hidden">
+        <div class="auth-oauth-hdr">&#x2708;&#xFE0F; Telegram Account (7-Day Free Trial / PRO / ULTRA)</div>
+        <div id="tg-widget-slot"></div>
+        <div class="auth-field">
+          <label for="auth-tg-user">Telegram @username</label>
+          <input id="auth-tg-user" type="text" placeholder="@username" />
+        </div>
+        <div class="auth-field">
+          <label for="auth-tg-chatid">Telegram Chat ID (Optional — for 6-digit OTP via Bot)</label>
+          <div class="auth-pass-wrap">
+            <input id="auth-tg-chatid" type="text" placeholder="e.g. 123456789 (or leave blank)" />
+            <button type="button" id="btn-tg-send-otp" class="auth-otp-btn">Send Code</button>
+          </div>
+        </div>
+        <div id="auth-tg-otp-row" class="auth-field hidden">
+          <label for="auth-tg-otp">6-Digit Telegram Code</label>
+          <input id="auth-tg-otp" type="text" placeholder="Enter 6-digit code..." />
+        </div>
+        <div class="auth-oauth-actions">
+          <button type="button" id="btn-tg-oauth-submit" class="auth-submit-btn">&#x2705; Continue with Telegram</button>
+          <button type="button" class="close-btn" data-close-oauth="1">Cancel</button>
+        </div>
+      </div>
+
+      <!-- Pending Admin Approval Screen -->
+      <div id="auth-pending-box" class="auth-pending-box hidden">
+        <div class="auth-pending-title">&#x23F3; កំពុងរង់ចាំ Admin អនុញ្ញាតឲចូលប្រើប្រាស់</div>
+        <div id="auth-pending-info" class="auth-pending-sub">គណនីរបស់អ្នកត្រូវបានចុះឈ្មោះរួចរាល់ — សូមរង់ចាំ Admin ចុចអនុញ្ញាត!</div>
+        <div class="auth-oauth-actions">
+          <button type="button" id="btn-check-approval" class="auth-submit-btn">&#x1F504; Check Approval / ចូលឥឡូវ</button>
+          <button type="button" id="btn-pending-back" class="close-btn">Back</button>
+        </div>
+      </div>
+
+      <div class="auth-divider"><span>OR EMAIL &amp; PASSWORD</span></div>
+
+      <form id="auth-form" autocomplete="on" style="display:flex;flex-direction:column;gap:10px;">
+        <div id="auth-name-wrap" class="auth-field hidden">
+          <label for="auth-name">Full Name / ឈ្មោះពេញ</label>
+          <input id="auth-name" type="text" placeholder="Enter your name..." />
+        </div>
+        <div class="auth-field">
+          <label for="auth-email">Email / អ៊ីមែល</label>
+          <input id="auth-email" type="email" name="email" autocomplete="username" placeholder="Enter email..." required />
+        </div>
+        <div class="auth-field">
+          <label for="auth-pass">Password / ពាក្យសម្ងាត់</label>
+          <div class="auth-pass-wrap">
+            <input id="auth-pass" type="password" name="password" autocomplete="current-password" placeholder="Enter password..." required />
+            <button type="button" id="btn-auth-eye" class="auth-eye-btn" title="Show / Hide Password">&#x1F441;</button>
+          </div>
+        </div>
+        <label class="auth-remember">
+          <input type="checkbox" id="auth-remember" checked />
+          <span>រក្សាការចូល ៧ ថ្ងៃ (Remember 7 Days)</span>
+        </label>
+        <div id="auth-error" class="auth-error hidden"></div>
+        <button type="submit" id="btn-auth-submit" class="auth-submit-btn">&#x1F513; UNLOCK DASHBOARD / ចូលប្រើប្រាស់</button>
+      </form>
+    </div>
+  </div>
+
+  <div id="app-shell" class="app-shell hidden">
+    <!-- Top Header Bar -->
+    <header class="topbar">
+      <div class="brand">
+        <a href="assets/brand_banner.jpg" target="_blank" id="btn-brand-logo" class="brand-logo-link" title="Lirunex XAUUSD Pro Brand Logo &amp; Pictures">
+          <img src="assets/app_icon_192.png" alt="Lirunex XAU" class="brand-logo-img" />
+        </a>
+        <div>
+          <div class="brand-title">LIRUNEX XAU &amp; BTC PRO <span class="ver-pill">V2 WEB</span> <button id="btn-open-founder" class="founder-pill" title="View Brand Logos &amp; Founder Gallery"><img src="assets/founder_1.jpg" alt="Founder" class="founder-avatar" /> &#x1F451; FOUNDER &amp; LOGOS</button></div>
+          <div class="brand-sub">Manual Trading Assistant &bull; Gold &amp; Bitcoin Signal Terminal</div>
+        </div>
+      </div>
+
+      <div class="seg-group sym-switch" id="symbol-switch-group" title="Switch Active Terminal Pair (XAUUSD / BTCUSD)">
+        <button class="seg-btn active" data-sym="XAUUSD">&#x1FA99; XAUUSD</button>
+        <button class="seg-btn" data-sym="BTCUSD">&#x20BF; BTCUSD</button>
+      </div>
+
+      <div class="ticker-strip">
+        <div class="quote-box">
+          <span class="q-label">BID</span>
+          <span id="hdr-bid" class="q-val bid">---.--</span>
+        </div>
+        <div class="quote-box">
+          <span class="q-label">ASK</span>
+          <span id="hdr-ask" class="q-val ask">---.--</span>
+        </div>
+        <div class="meta-pill">
+          <span class="m-label">SPREAD</span>
+          <span id="hdr-spread" class="m-val">---</span>
+        </div>
+        <canvas id="mt5-tick-canvas" class="mt5-tick-canvas" width="126" height="34" title="MT5 Market Watch Live Ticks (Bid / Ask)"></canvas>
+        <div class="meta-pill">
+          <span class="m-label">SESSION</span>
+          <span id="hdr-session" class="m-val session">---</span>
+        </div>
+        <div class="meta-pill">
+          <span class="m-label">FEED</span>
+          <span class="m-val"><span class="live-pulse-dot" aria-hidden="true"></span><span id="hdr-source">CONNECTING</span> <span id="hdr-speed-pill" class="badge badge-green" style="font-size:9px;padding:1px 5px;margin-left:3px;">⚡ MT5 250ms</span></span>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <div class="seg-group" id="chart-mode-group">
+          <button class="seg-btn active" data-mode="split">Split (TV + Pro)</button>
+          <button class="seg-btn" data-mode="heatmap-only" title="ផ្ទាំង Heatmap តែ១ ពេញទទឹង (Pure CoinAnk / Bookmap Heatmap Only)">&#x1F525; Heatmap តែ១</button>
+          <button class="seg-btn" data-mode="mt5-heatmap" title="MT5 Server Live + Liquidation Heatmap &amp; Volume Balloons">&#x1F525; MT5 + Heatmap</button>
+          <button class="seg-btn" data-mode="mt5-split" title="MT5 Web Terminal + Pro ICT Chart">MT5 + Pro</button>
+          <button class="seg-btn" data-mode="mt5" title="Full-Width MetaTrader 5 Web Terminal">MT5 Web</button>
+          <button class="seg-btn" data-mode="tradingview">TradingView</button>
+          <button class="seg-btn" data-mode="canvas">Pro Chart</button>
+        </div>
+        <button id="btn-focus-ai" class="tf-btn math31-top-btn" title="ChatGPT + ALL AI វិភាគមាសមុន &amp; ចាប់ល្បិចម្ចាស់ផ្សារ">&#x1F9E0; ChatGPT + ALL AI</button>
+        <button id="btn-open-liqmap" class="tf-btn btcpro-top-btn" title="Open Gold USD Liquidation Heatmap Studio (CoinAnk / Bookmap Style)">&#x1F525; Liq Heatmap</button>
+        <button id="btn-open-math31" class="tf-btn math31-top-btn" title="Open Large Gold 31-Chapter Math Auto Calculator Panel">&#x1F9EE; មាស 31 Math PRO</button>
+        <button id="btn-open-btcstudio" class="tf-btn btcpro-top-btn" title="Open Crypto & BTC Mathematics + Market Analysis Studio">&#x20BF; Crypto BTC Math</button>
+        <button id="btn-open-websig" class="tf-btn" title="Open Multi-Web Gold Signals Aggregator">&#x1F310; Web Signals</button>
+        <button id="btn-open-scanner" class="tf-btn scanner-jump-btn" title="Open Market Scanner XAUUSD PRO">Scanner PRO</button>
+        <button id="btn-open-backtest" class="tf-btn" title="Backtest &amp; Market Replay PRO (StrategyTune Engine)">Replay / Test</button>
+        <button id="btn-open-news" class="tf-btn" title="Big Gold-Impacting News (FED, NFP, CPI, War, DXY)">&#x1F4F0; ព័ត៌មានធំមាស</button>
+        <button id="btn-open-insider" class="tf-btn math31-top-btn" title="Gold Smart Money, CFTC COT, COMEX Basis &amp; ETF Institutional Intel">&#x1F575;&#xFE0F; ផ្ទៃក្នុង Gold</button>
+        <button id="btn-lang-km" class="tf-btn mt5-sync-btn live" title="ប្ដូរភាសា ខ្មែរ / English">ភាសា: ខ្មែរ</button>
+        <button id="btn-mt5-sync" class="tf-btn mt5-sync-btn" title="MT5 Data & Clock Sync (Click to Launch MT5)">MT5: SYNC</button>
+        <button id="btn-open-telegram" class="tf-btn" title="Telegram Signal Alerts Setup & Send">TG: OFF</button>
+        <button id="btn-cloud-save-top" class="tf-btn" title="Cloud Save, Project ZIP & Restore">&#x2601; Cloud Save</button>
+        <button id="btn-user-plan" class="tf-btn plan-pill-btn" title="Account Membership: Free Trial 7 Days / PRO $15 / ULTRA $30">&#x1F451; PLAN: ---</button>
+        <button id="btn-logout" class="tf-btn text-red" title="Lock &amp; Sign Out">&#x1F512; Logout</button>
+        <button id="btn-toggle-fx" class="tf-btn mt5-sync-btn live" title="Toggle Live UI &amp; Chart Animations">&#x2728; FX: ON</button>
+        <button id="btn-open-options" class="tf-btn" title="Open Full Options PRO Settings">Options PRO</button>
+        <button id="btn-toggle-sidebar" class="tf-btn" title="Expand / Collapse Trading Panel">Hide Panel</button>
+        <button id="btn-refresh" class="icon-btn" title="Refresh Market Data">&#x21bb;</button>
+      </div>
+    </header>
+
+    <!-- Macro Correlation & Multi-Timezone Killzone Bar -->
+    <div class="macro-bar">
+      <div class="macro-group">
+        <span class="macro-item">XAU Spot: <strong id="mac-spot" class="text-gold">---</strong></span>
+        <span class="macro-item macro-click" id="mac-btc-wrap" title="Click to switch Pro Terminal &amp; Signal to BTCUSD">&#x20BF; BTC: <strong id="mac-btc" class="text-gold">---</strong></span>
+        <span class="macro-item">DXY: <strong id="mac-dxy">---</strong></span>
+        <span class="macro-item">US10Y: <strong id="mac-us10y">---</strong></span>
+        <span class="macro-item">EURUSD: <strong id="mac-eurusd">---</strong></span>
+        <span class="macro-item" title="បើ Dollar (DXY) ឡើង → មាសចុះ | បើ Dollar (DXY) ចុះ → មាសឡើង">Macro Gold: <strong id="mac-bias" class="text-amber">---</strong></span>
+        <span class="macro-item">USD News: <strong id="mac-usd-news" class="text-cyan">---</strong></span>
+      </div>
+      <div class="clock-group">
+        <span>PP (+07): <strong id="clk-pp">--:--:--</strong></span>
+        <span>UTC: <strong id="clk-utc">--:--:--</strong></span>
+        <span>NY: <strong id="clk-ny">--:--:--</strong></span>
+        <span>MT5: <strong id="clk-mt5">--:--:--</strong></span>
+        <span id="kz-countdown" class="kz-pill">Next KZ: ---</span>
+      </div>
+    </div>
+
+    <!-- Main Workspace -->
+    <main class="workspace">
+      <!-- Left: Chart + Bottom Ledger -->
+      <section class="chart-column">
+        <div class="chart-toolbar">
+          <div class="tf-group" id="tf-group">
+            <button class="tf-btn active" data-tf="M1">M1</button>
+            <button class="tf-btn" data-tf="M5">M5</button>
+            <button class="tf-btn" data-tf="M15">M15</button>
+            <button class="tf-btn" data-tf="M30">M30</button>
+            <button class="tf-btn" data-tf="H1">H1</button>
+            <button class="tf-btn" data-tf="H4">H4</button>
+          </div>
+          <div id="crosshair-readout" class="crosshair-readout">
+            O: --- &nbsp; H: --- &nbsp; L: --- &nbsp; C: --- &nbsp; | &nbsp; EMA20: --- &nbsp; EMA50: --- &nbsp; EMA200: --- &nbsp; RSI: ---
+          </div>
+          <div class="legend-pills">
+            <div class="zoom-group">
+              <select id="chart-style-sel" class="tv-style-sel" title="TradingView Chart Style">
+                <option value="candles" selected>Candles</option>
+                <option value="hollow">Hollow</option>
+                <option value="area">Area / Line</option>
+              </select>
+              <button id="btn-zoom-in" class="zoom-btn" title="Zoom In (+)">+</button>
+              <button id="btn-zoom-out" class="zoom-btn" title="Zoom Out (-)">&minus;</button>
+              <button id="btn-zoom-reset" class="zoom-btn" title="Reset Zoom &amp; Scroll">1:1</button>
+              <button id="btn-expand-chart" class="zoom-btn" title="TradingView Superchart Full Height">&#x26F6;</button>
+            </div>
+            <span class="leg leg-ema20">EMA20</span>
+            <span class="leg leg-ema50">EMA50</span>
+            <span class="leg leg-ema200">EMA200</span>
+            <span class="leg leg-sup">FVG/SUP</span>
+            <span class="leg leg-res">OB/RES</span>
+            <label class="toggle-inline">
+              <input type="checkbox" id="chk-ict-overlay" checked />
+              <span>ICT</span>
+            </label>
+            <label class="toggle-inline">
+              <input type="checkbox" id="chk-heatmap" checked />
+              <span>Heatmap</span>
+            </label>
+            <label class="toggle-inline" title="បាឡុង Volume / Whale Heatmap លើក្រាប (Bookmap Bubbles)">
+              <input type="checkbox" id="chk-bubbles" checked />
+              <span>&#x1F388; បាឡុង</span>
+            </label>
+            <label class="toggle-inline">
+              <input type="checkbox" id="chk-sessions" checked />
+              <span>Sessions</span>
+            </label>
+            <label class="toggle-inline">
+              <input type="checkbox" id="chk-cone" checked />
+              <span>10m Cone</span>
+            </label>
+            <label class="toggle-inline">
+              <input type="checkbox" id="chk-osc" checked />
+              <span>RSI/MACD</span>
+            </label>
+            <button id="btn-indicators-pro" type="button" class="tf-btn math31-top-btn" title="Add / Configure Pro & TradingView Indicators">&#x1F4CA; Indicators (<span id="ind-count-badge">6</span>)</button>
+            <button id="btn-copy-tv" type="button" class="tf-btn" title="Copy TradingView Signal Setup & Pine Script v5">&#x1F4CB; Copy TV</button>
+          </div>
+        </div>
+
+        <!-- Clear Market Analysis & Actionable Plan Strip -->
+        <div id="analysis-plan-bar" class="analysis-plan-bar">
+          <div class="plan-left">
+            <span id="plan-verdict" class="badge badge-amber">ANALYZING...</span>
+            <span id="plan-power" class="power-pill">PWR --/100</span>
+            <span id="plan-regime" class="plan-struct">REGIME: ---</span>
+            <span id="plan-structure" class="plan-struct">Structure: ---</span>
+            <span id="plan-reason" class="plan-reason">Waiting for live analysis...</span>
+          </div>
+          <div class="plan-levels">
+            <span id="plan-setup-tag" class="kz-pill">PRE-MKT</span>
+            <span id="plan-entry-lbl">Entry: <strong id="plan-entry" class="text-gold">---</strong></span>
+            <span id="plan-sl-lbl">SL: <strong id="plan-sl" class="text-red">---</strong></span>
+            <span id="plan-tp1-lbl">TP1: <strong id="plan-tp1" class="text-green">---</strong></span>
+            <span id="plan-tp2-lbl">TP2: <strong id="plan-tp2" class="text-green">---</strong></span>
+            <span id="plan-tp3-lbl">TP3: <strong id="plan-tp3" class="text-cyan">---</strong></span>
+            <span id="plan-countdown" class="kz-pill">Bar: --:--</span>
+          </div>
+        </div>
+
+        <div id="chart-stage" class="chart-stage mode-split">
+          <div id="tv-wrap" class="chart-pane">
+            <div class="pane-tag">
+              <span id="tv-pane-label">TRADINGVIEW LIVE XAUUSD (MARKET PREVIEW)</span>
+              <button id="btn-tv-heatmap-tog" type="button" class="tv-reset-btn active" title="បង្ហាញ/លាក់ Heatmap តំបន់អ្នកទិញ និងអ្នកលក់ច្រើនលើ TradingView">&#x1F525; Heatmap ទិញ/លក់</button>
+              <button id="btn-tv-copy-sig" type="button" class="tv-reset-btn" title="Copy Live XAU/BTC Signal for TradingView">&#x1F4CB; Copy Signal</button>
+              <button id="btn-tv-copy-pine" type="button" class="tv-reset-btn" title="Copy TradingView Pine Script v5 Overlay + Heatmap">&#x1F4DC; Pine v5</button>
+              <button id="btn-tv-toolbar-tog" type="button" class="tv-reset-btn" title="Show/Hide TradingView Drawing Toolbar">&#x1F527; Tools</button>
+              <a id="lnk-tv-external" href="https://www.tradingview.com/chart/?symbol=OANDA%3AXAUUSD" target="_blank" rel="noopener noreferrer" class="tv-reset-btn" style="text-decoration:none;" title="Open TradingView Full Copy in New Tab">&#x2197; Open TV</a>
+              <button id="btn-tv-reset" class="tv-reset-btn hidden" title="Switch TradingView back to XAUUSD">Reset XAUUSD</button>
+            </div>
+            <div id="tv-container" class="tv-container"></div>
+            <div id="tv-heatmap-dock" class="tv-heatmap-dock">
+              <div class="tv-hm-hdr">
+                <span>&#x1F525; HEATMAP អ្នកទិញ &amp; លក់</span>
+                <div style="display:flex;align-items:center;gap:4px;">
+                  <span id="tv-hm-ratio" class="font-mono">B 50% | S 50%</span>
+                  <button id="btn-tv-hm-studio" type="button" class="mini-btn" style="padding:1px 5px;font-size:9px;border-color:rgba(250,204,21,0.6);color:#fde047;" title="Open Full CoinAnk/Bookmap Gold Liquidation Heatmap">&#x26F6; Full Liq</button>
+                </div>
+              </div>
+              <div id="tv-hm-sellers" class="tv-hm-group"></div>
+              <div id="tv-hm-mid" class="tv-hm-mid">⚡ Live --- | POC ---</div>
+              <div id="tv-hm-buyers" class="tv-hm-group"></div>
+            </div>
+          </div>
+          <div id="mt5-web-wrap" class="chart-pane hidden">
+            <div class="pane-tag">
+              <span id="mt5-pane-srv-title">MT5 SERVER LIVE TERMINAL (LIRUNEX / WEB.METATRADER.APP)</span>
+              <span id="mt5-mix-badge" class="badge badge-green" style="font-size:9px;padding:1px 6px;">MT5+HEATMAP MIX</span>
+              <button id="btn-mt5-hm-tog" type="button" class="tv-reset-btn active" title="បង្ហាញ/លាក់ Heatmap អ្នកទិញ និងលក់លើ MT5">&#x1F525; Heatmap MT5</button>
+              <button id="btn-mt5-web-reload" class="tv-reset-btn" title="Reload MT5 Web Terminal">&#x21bb; Reload</button>
+              <a href="https://web.metatrader.app/terminal?lang=en" target="_blank" rel="noopener noreferrer" class="tv-reset-btn" style="text-decoration:none;" title="Open MetaTrader 5 Web Terminal in new tab">&#x2197; Pop-Out</a>
+            </div>
+            <iframe id="mt5-web-iframe" data-src="https://web.metatrader.app/terminal?lang=en" title="MetaTrader 5 Web Terminal" allow="clipboard-read; clipboard-write; fullscreen" allowfullscreen style="width:100%;height:100%;border:0;background:#0b0f17;"></iframe>
+            <div id="mt5-heatmap-dock" class="tv-heatmap-dock">
+              <div class="tv-hm-hdr">
+                <span>&#x1F525; MT5 SERVER MIX HEATMAP</span>
+                <span id="mt5-hm-ratio" class="font-mono">MT5 LIVE</span>
+              </div>
+              <div id="mt5-hm-sellers" class="tv-hm-group"></div>
+              <div id="mt5-hm-mid" class="tv-hm-mid">⚡ MT5 --- | POC ---</div>
+              <div id="mt5-hm-buyers" class="tv-hm-group"></div>
+            </div>
+          </div>
+          <div id="pro-wrap" class="chart-pane pro-tv-shell">
+            <aside id="tv-draw-bar" class="tv-draw-bar" aria-label="TradingView Drawing Tools">
+              <button type="button" class="tv-tool-btn active" data-dtool="cursor" title="Crosshair / Pan (Drag Chart)">&#x271B;</button>
+              <button type="button" class="tv-tool-btn" data-dtool="trend" title="Trend Line (Click 2 Points)">&#x2571;</button>
+              <button type="button" class="tv-tool-btn" data-dtool="hline" title="Horizontal Price Line (Click Price)">&#x2500;</button>
+              <button type="button" class="tv-tool-btn" data-dtool="fib" title="Fib Retracement + OTE 0.705 (2 Clicks)">&#x2630;</button>
+              <button type="button" class="tv-tool-btn" data-dtool="box" title="ICT Supply / Demand Box (2 Clicks)">&#x25AD;</button>
+              <button type="button" class="tv-tool-btn" data-dtool="rr" title="Long / Short Risk-Reward Tool (2 Clicks)">&#x21C5;</button>
+              <div class="tv-tool-sep"></div>
+              <button type="button" id="btn-tool-magnet" class="tv-tool-btn" title="Magnet Snap to Candle OHLC">&#x1F9F2;</button>
+              <button type="button" id="btn-tool-undo" class="tv-tool-btn" title="Undo Last Drawing">&#x21A9;</button>
+              <button type="button" id="btn-tool-clear" class="tv-tool-btn text-red" title="Clear All Drawings">&#x1F5D1;</button>
+            </aside>
+            <div class="pro-canvas-wrap">
+              <canvas id="price-chart"></canvas>
+            </div>
+          </div>
+          <div id="heatmap-only-wrap" class="chart-pane hidden">
+            <div class="pane-tag">
+              <span>&#x1F525; HEATMAP តែ១ ALL-IN-ONE (LIQUIDATION + BOOKMAP + &#x1F388; បាឡុង + DOM)</span>
+              <button id="btn-hm1-zin" type="button" class="tv-reset-btn" title="Zoom In Heatmap (+)">+</button>
+              <button id="btn-hm1-zout" type="button" class="tv-reset-btn" title="Zoom Out Heatmap (-)">&minus;</button>
+              <button id="btn-hm1-zreset" type="button" class="tv-reset-btn" title="Reset Heatmap Zoom 1:1">1:1</button>
+              <button id="btn-hm1-tall" type="button" class="tv-reset-btn" title="Expand / Normal Heatmap Height">&#x26F6; ពង្រីក</button>
+              <button id="btn-hm1-pal" type="button" class="tv-reset-btn active" title="Cycle Viridis / Plasma / Bookmap / Inferno">&#x1F3A8; Viridis</button>
+              <button id="btn-hm1-bub" type="button" class="tv-reset-btn active" title="Toggle Bookmap Volume Balloons">&#x1F388; បាឡុង: ON</button>
+              <button id="btn-hm1-refresh" type="button" class="tv-reset-btn" title="Refresh Live Heatmap">&#x21bb; Refresh</button>
+              <button id="btn-hm1-full" type="button" class="tv-reset-btn" title="Open Full All-in-One Heatmap Pro Suite">&#x26F6; All Heatmap Suite</button>
+            </div>
+            <canvas id="hm-only-canvas"></canvas>
+            <div id="hm-only-tooltip" class="liq-tooltip hidden"></div>
+            <div id="hm-only-bar" class="hm-only-bar">កំពុងផ្ទុកផ្ទាំង Heatmap...</div>
+          </div>
+        </div>
+        <div id="chart-resizer" class="chart-resizer" title="Drag up/down to resize chart height"></div>
+
+        <!-- Bottom Tabs -->
+        <div class="ledger-panel">
+          <div class="ledger-tabs">
+            <button class="tab-btn active" data-tab="positions">Open Positions (<span id="tab-pos-count">0</span>)</button>
+            <button class="tab-btn" data-tab="scanner">Scanner XAUUSD PRO (<span id="tab-scan-count">0 SIG</span>)</button>
+            <button class="tab-btn" data-tab="allai">&#x1F9E0; ChatGPT &amp; ALL-AI</button>
+            <button class="tab-btn" data-tab="liqmap">&#x1F525; Liq Heatmap Gold</button>
+            <button class="tab-btn" data-tab="math31">&#x1F9EE; មាស 31 Math PRO</button>
+            <button class="tab-btn" data-tab="btcpro">&#x20BF; Crypto BTC PRO</button>
+            <button class="tab-btn" data-tab="websignals">&#x1F310; Web Signals (<span id="tab-ws-badge">---</span>)</button>
+            <button class="tab-btn" data-tab="backtest">Backtest / Replay PRO</button>
+            <button class="tab-btn" data-tab="news">&#x1F4F0; ព័ត៌មានធំមាស (<span id="tab-news-count">BIG</span>)</button>
+            <button class="tab-btn" data-tab="history">History &amp; Analytics (<span id="tab-hist-count">0</span>)</button>
+            <button class="tab-btn" data-tab="options">&#x2699; Full Options PRO</button>
+            <button class="tab-btn" data-tab="killzones">Killzones &amp; Hotkeys</button>
+            <button class="tab-btn" data-tab="specs">Lirunex Specs</button>
+            <button class="tab-btn" data-tab="founder">&#x1F451; Brand Logos &amp; Founder</button>
+            <button class="tab-btn" data-tab="logs">Activity Log</button>
+            <span class="sim-disclaimer">Web Paper Simulator &mdash; Live MT5 execution runs in Desktop MT5</span>
+          </div>
+
+          <div id="tab-positions" class="tab-pane active">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Ticket</th>
+                  <th>Side</th>
+                  <th>Lots</th>
+                  <th>Entry</th>
+                  <th>SL</th>
+                  <th>TP</th>
+                  <th>Live P/L</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="positions-tbody">
+                <tr><td colspan="8" class="empty-cell">No open positions (0 / 1 max)</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div id="tab-scanner" class="tab-pane">
+            <div class="scanner-toolbar">
+              <div class="seg-group" id="scan-filter-group">
+                <button class="seg-btn active" data-sfilter="ALL">All (6)</button>
+                <button class="seg-btn" data-sfilter="SIGNALS">BUY / SELL Only</button>
+                <button class="seg-btn" data-sfilter="HIGH">Conf &ge; 65%</button>
+                <button class="seg-btn" data-sfilter="ICT">ICT Sweep/MSS</button>
+              </div>
+              <div class="scanner-meta">
+                <span id="scan-mode-pill" class="badge badge-amber">MODE: M1 SCALP</span>
+                <span id="scan-updated" class="scan-time">Scanning...</span>
+                <button id="btn-scan-now" class="tf-btn">Scan Now</button>
+              </div>
+            </div>
+            <table class="data-table scanner-table">
+              <thead>
+                <tr>
+                  <th>Pair</th>
+                  <th>Price / Chg</th>
+                  <th>Spread</th>
+                  <th>M1</th>
+                  <th>M5</th>
+                  <th>M15</th>
+                  <th>M30</th>
+                  <th>H1</th>
+                  <th>H4</th>
+                  <th>RSI(15m)</th>
+                  <th>ICT SMC</th>
+                  <th>Signal &amp; Conf</th>
+                  <th>View</th>
+                </tr>
+              </thead>
+              <tbody id="scanner-tbody">
+                <tr><td colspan="13" class="empty-cell">Loading Market Scanner XAUUSD PRO (M1–H4 multi-pair)...</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div id="tab-backtest" class="tab-pane">
+            <div class="replay-bar">
+              <span class="badge badge-gold">MARKET REPLAY (StrategyTune Mode)</span>
+              <button id="btn-rp-rewind" class="close-btn">&#x23EE; -40 Bars</button>
+              <button id="btn-rp-play" class="close-btn text-green">&#x25B6; Play</button>
+              <button id="btn-rp-step" class="close-btn">&#x23ED; +1 Bar</button>
+              <select id="rp-speed" class="rp-sel">
+                <option value="900">1x</option>
+                <option value="450" selected>2x</option>
+                <option value="200">5x</option>
+                <option value="90">10x</option>
+              </select>
+              <input type="range" id="rp-scrub" min="30" max="160" value="160" />
+              <span id="rp-status" class="muted-small">LIVE MODE</span>
+              <button id="btn-rp-live" class="close-btn text-amber">Exit Replay &rarr; LIVE</button>
+              <div class="eco-links">
+                <a href="https://cmm-ft.com" target="_blank" rel="noopener noreferrer">CMM-FT</a>
+                <a href="https://tapedelta.com/" target="_blank" rel="noopener noreferrer">TapeDelta</a>
+                <a href="https://strategytune.com/" target="_blank" rel="noopener noreferrer">StrategyTune</a>
+              </div>
+            </div>
+
+            <div class="bt-controls">
+              <label><span>TF</span>
+                <select id="bt-tf">
+                  <option value="M1">M1</option>
+                  <option value="M5">M5</option>
+                  <option value="M15" selected>M15</option>
+                  <option value="M30">M30</option>
+                  <option value="H1">H1</option>
+                </select>
+              </label>
+              <label><span>Strategy</span>
+                <select id="bt-mode">
+                  <option value="ICT_SMC" selected>ICT / SMC PRO</option>
+                  <option value="M1_SCALP">M1 Scalp</option>
+                  <option value="MTF_STRICT">MTF Strict</option>
+                </select>
+              </label>
+              <label><span>SL ATR x</span><input type="number" id="bt-sl-mult" value="1.5" min="0.5" max="6" step="0.25" /></label>
+              <label><span>TP RR (1:X)</span><input type="number" id="bt-rr" value="2.0" min="0.5" max="8" step="0.5" /></label>
+              <label><span>Risk %</span><input type="number" id="bt-risk" value="0.5" min="0.1" max="5" step="0.25" /></label>
+              <button id="btn-run-bt" class="tf-btn text-gold">Run Zero-Lookahead Backtest</button>
+              <span id="bt-status" class="muted-small">Click Run to test on historical XAUUSD bars</span>
+            </div>
+
+            <div class="analytics-strip bt-kpis">
+              <div><span>Trades (W/L)</span><strong id="bt-trades">0 (0W / 0L)</strong></div>
+              <div><span>Win Rate</span><strong id="bt-wr">0.0%</strong></div>
+              <div><span>Profit Factor</span><strong id="bt-pf">0.00</strong></div>
+              <div><span>Max DD</span><strong id="bt-dd" class="text-red">0.00%</strong></div>
+              <div><span>Net P/L</span><strong id="bt-net">$0.00</strong></div>
+              <div><span>Final Equity</span><strong id="bt-eq" class="text-gold">$10,000.00</strong></div>
+            </div>
+
+            <div class="bt-split">
+              <div class="bt-equity-wrap">
+                <canvas id="bt-equity-canvas" height="120"></canvas>
+              </div>
+              <div class="bt-table-wrap">
+                <table class="data-table">
+                  <thead>
+                    <tr><th>Entry</th><th>Exit</th><th>Side</th><th>Px</th><th>Result</th><th>R</th><th>P/L</th></tr>
+                  </thead>
+                  <tbody id="bt-tbody">
+                    <tr><td colspan="7" class="empty-cell">No backtest run yet</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <div id="tab-news" class="tab-pane">
+            <div class="replay-bar">
+              <span class="badge badge-gold">BIG GOLD-MOVING NEWS &amp; USD HIGH IMPACT (PP +07)</span>
+              <span id="news-sentiment-pill" class="badge badge-amber">SENTIMENT: ---</span>
+              <span id="news-updated" class="muted-small">Loading feeds...</span>
+              <select id="news-cal-scope" class="rp-sel" title="Filter Economic Calendar Scope">
+                <option value="BIG" selected>&#x1F534; ធំៗប៉ះពាល់មាស (HIGH/MED)</option>
+                <option value="USD">&#x1F1FA;&#x1F1F8; USD ទាំងអស់</option>
+                <option value="ALL">&#x1F310; ទាំងអស់ (US/EU/GB/JP/CN)</option>
+              </select>
+              <label class="toggle-inline"><input type="checkbox" id="chk-news-big" checked /><span>តែព័ត៌មានធំប៉ះពាល់មាស (Big Only)</span></label>
+              <input id="news-search" type="search" class="news-search-inp" placeholder="ស្វែងរកព័ត៌មាន (Fed, CPI, War, Gold...)" />
+              <button id="btn-news-refresh" class="close-btn text-gold">Refresh News</button>
+              <button id="btn-news-tg" type="button" class="close-btn text-green">&#x1F4F2; Send News to TG</button>
+              <div class="eco-links">
+                <a href="https://www.forexfactory.com/calendar" target="_blank" rel="noopener noreferrer">ForexFactory USD</a>
+                <a href="https://www.kitco.com/news/category/commodities/gold" target="_blank" rel="noopener noreferrer">Kitco Gold</a>
+                <a href="https://www.investing.com/commodities/gold-news" target="_blank" rel="noopener noreferrer">Investing Gold</a>
+                <a href="https://tradingeconomics.com/united-states/calendar" target="_blank" rel="noopener noreferrer">US Calendar</a>
+                <a href="https://www.federalreserve.gov/newsevents.htm" target="_blank" rel="noopener noreferrer">Fed FOMC</a>
+                <a href="https://www.cmegroup.com/markets/interest-rates/cme-fedwatch-tool.html" target="_blank" rel="noopener noreferrer">CME FedWatch</a>
+              </div>
+            </div>
+            <div id="news-gold-banner" class="news-gold-banner">
+              <strong id="news-gold-verdict">🟡 កំពុងវិភាគព័ត៌មានធំប៉ះពាល់មាស (ឡើង ឬ ចុះ)...</strong>
+              <span id="news-gold-sub" class="muted-small">ចំណាំ៖ បើលេខ USD ខ្សោយជាងព្យាករណ៍ / DXY ចុះ ⇒ 🟢 មាសឡើង | បើ USD ខ្លាំង / DXY ឡើង ⇒ 🔴 មាសចុះ</span>
+            </div>
+            <!-- Gold Institutional Smart-Money / Internal Desk Intelligence -->
+            <div id="gold-insider-box" class="gold-insider-box">
+              <div class="gold-insider-hdr">
+                <div>
+                  <strong>&#x1F575;&#xFE0F; ព័ត៌មានផ្ទៃក្នុងស្ថាប័ន &amp; SMART MONEY GOLD DESK (CFTC COT • COMEX Basis • GLD/GDX ETF • Whale Traps)</strong>
+                  <div id="gi-verdict-line" class="text-gold" style="font-size:12px;font-weight:800;margin-top:2px;">កំពុងទាញយកលំហូរទុនស្ថាប័នមាស...</div>
+                </div>
+                <div style="display:flex;gap:6px;align-items:center;">
+                  <span id="gi-updated" class="muted-small">---</span>
+                  <button id="btn-gi-refresh" type="button" class="preset-btn text-gold">&#x21bb; Refresh Desk</button>
+                  <button id="btn-gi-tg" type="button" class="preset-btn text-green">&#x1F4F2; Send ផ្ទៃក្នុង to TG</button>
+                </div>
+              </div>
+              <div id="gi-cards-grid" class="gi-cards-grid">
+                <div class="empty-cell">Loading Institutional Smart Money Gold Intelligence...</div>
+              </div>
+            </div>
+            <div id="news-digest-box" class="news-digest-box">កំពុងទាញយកព័ត៌មានធំប៉ះពាល់មាស (FED, NFP, CPI, PCE, Jobless Claims, DXY)...</div>
+            <div class="news-filter-row" id="news-cat-group">
+              <button type="button" class="seg-btn active" data-ncat="ALL">ទាំងអស់ (ALL)</button>
+              <button type="button" class="seg-btn" data-ncat="fed">&#x1F3DB;&#xFE0F; FED / ការប្រាក់</button>
+              <button type="button" class="seg-btn" data-ncat="data">&#x1F4C8; NFP / CPI / GDP</button>
+              <button type="button" class="seg-btn" data-ncat="gold">&#x1FA99; មាស / XAUUSD</button>
+              <button type="button" class="seg-btn" data-ncat="geo">&#x1F30D; ភូមិសាស្ត្រ / ប្រេង</button>
+              <button type="button" class="seg-btn" data-ncat="fx">&#x1F4B5; DXY / Yield / FX</button>
+              <button type="button" class="seg-btn" data-ncat="kh">&#x1F1F0;&#x1F1ED; កម្ពុជា / ASEAN</button>
+            </div>
+            <div class="news-grid">
+              <div class="bt-table-wrap news-cal-wrap">
+                <table class="data-table">
+                  <thead>
+                    <tr><th>Time (+07)</th><th>Cur / Imp</th><th>Economic Event (ព័ត៌មានសេដ្ឋកិច្ច)</th><th>Act / Fcst / Prev</th><th>ប៉ះពាល់មាស (Gold)</th><th>Status</th></tr>
+                  </thead>
+                  <tbody id="news-cal-tbody">
+                    <tr><td colspan="6" class="empty-cell">Loading High-Impact Gold &amp; USA Economic Calendar...</td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <div id="news-headlines" class="news-feed">
+                <div class="empty-cell">Loading all live Gold, Fed, Geopolitics &amp; Macro headlines...</div>
+              </div>
+            </div>
+          </div>
+
+          <div id="tab-history" class="tab-pane">
+            <div class="scanner-bar" style="margin-bottom:6px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between;">
+              <div style="display:flex;gap:6px;align-items:center;">
+                <button class="tf-btn active" id="btn-hist-month" data-hscope="month">&#x1F4C5; This Month (Dec 2026)</button>
+                <button class="tf-btn" id="btn-hist-today" data-hscope="today">Today / Paper Only</button>
+                <span id="hist-month-insight" class="muted-small" style="color:#fde047;"></span>
+              </div>
+              <div style="display:flex;gap:4px;align-items:center;flex-wrap:wrap;">
+                <input id="hist-in-sym" type="text" value="XAUUSD" style="width:76px;padding:3px 6px;background:#0f172a;color:#e2e8f0;border:1px solid #334155;border-radius:4px;font-size:11px;" placeholder="Symbol" />
+                <select id="hist-in-side" style="padding:3px 5px;background:#0f172a;color:#e2e8f0;border:1px solid #334155;border-radius:4px;font-size:11px;">
+                  <option value="BUY">BUY</option>
+                  <option value="SELL">SELL</option>
+                </select>
+                <input id="hist-in-lots" type="number" step="0.01" value="0.10" style="width:58px;padding:3px 5px;background:#0f172a;color:#e2e8f0;border:1px solid #334155;border-radius:4px;font-size:11px;" placeholder="Lots" title="Lots" />
+                <input id="hist-in-entry" type="number" step="0.01" placeholder="Entry" style="width:68px;padding:3px 5px;background:#0f172a;color:#e2e8f0;border:1px solid #334155;border-radius:4px;font-size:11px;" />
+                <input id="hist-in-close" type="number" step="0.01" placeholder="Close" style="width:68px;padding:3px 5px;background:#0f172a;color:#e2e8f0;border:1px solid #334155;border-radius:4px;font-size:11px;" />
+                <input id="hist-in-pnl" type="number" step="0.01" placeholder="P/L" style="width:72px;padding:3px 5px;background:#0f172a;color:#e2e8f0;border:1px solid #334155;border-radius:4px;font-size:11px;" />
+                <select id="hist-in-unit" style="padding:3px 5px;background:#0f172a;color:#e2e8f0;border:1px solid #334155;border-radius:4px;font-size:11px;">
+                  <option value="USD">USD</option>
+                  <option value="USC">USC</option>
+                </select>
+                <input id="hist-in-reason" type="text" placeholder="Note / Setup" style="width:115px;padding:3px 6px;background:#0f172a;color:#e2e8f0;border:1px solid #334155;border-radius:4px;font-size:11px;" />
+                <button id="btn-hist-add" class="close-btn text-green">+ Add Trade</button>
+              </div>
+            </div>
+            <div class="analytics-strip">
+              <div><span>Trades</span><strong id="an-trades">0</strong></div>
+              <div><span>Win Rate</span><strong id="an-wr">0.0%</strong></div>
+              <div><span>USD Net / PF</span><strong id="an-pf">$0.00</strong></div>
+              <div><span>USC Cent Net / P/L</span><strong id="an-net">$0.00</strong></div>
+            </div>
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Time</th>
+                  <th>Pair / Acc</th>
+                  <th>Side</th>
+                  <th>Lots</th>
+                  <th>Entry &rarr; Close</th>
+                  <th>Reason / Setup</th>
+                  <th>Net P/L</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="history-tbody">
+                <tr><td colspan="8" class="empty-cell">No closed trades yet</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div id="tab-options" class="tab-pane">
+            <div class="options-grid">
+              <div class="opt-box">
+                <div class="opt-hdr">1. RISK &amp; DAILY PROTECTION</div>
+                <div class="opt-fields">
+                  <label><span>Capital Base</span>
+                    <select id="opt-cap-base">
+                      <option value="MIN">Min(Bal, Eq) Safest</option>
+                      <option value="BAL">Balance Only</option>
+                      <option value="EQ">Equity Only</option>
+                    </select>
+                  </label>
+                  <label><span>SL ATR Mult</span><input type="number" id="opt-sl-mult" value="1.50" min="0.3" max="10" step="0.1" /></label>
+                  <label><span>Max Open Pos</span><input type="number" id="opt-max-pos" value="1" min="1" max="10" step="1" /></label>
+                  <label><span>Daily Loss (%)</span><input type="number" id="opt-daily-limit" value="2.00" min="0.5" max="25" step="0.5" /></label>
+                  <label><span>Confirm Sec</span><input type="number" id="opt-conf-sec" value="15" min="5" max="60" step="1" /></label>
+                  <label class="opt-chk"><input type="checkbox" id="opt-req-confirm" checked /><span>2-Step Confirm</span></label>
+                </div>
+              </div>
+
+              <div class="opt-box">
+                <div class="opt-hdr">2. TECHNICAL &amp; SIGNAL ENGINE</div>
+                <div class="opt-fields">
+                  <label><span>Fast EMA</span><input type="number" id="opt-ema-fast" value="20" min="5" max="100" step="1" /></label>
+                  <label><span>Mid EMA</span><input type="number" id="opt-ema-mid" value="50" min="15" max="200" step="1" /></label>
+                  <label><span>Slow EMA</span><input type="number" id="opt-ema-slow" value="200" min="50" max="400" step="5" /></label>
+                  <label><span>ATR Period</span><input type="number" id="opt-atr-period" value="14" min="5" max="50" step="1" /></label>
+                  <label><span>Min MTF Conf</span><input type="number" id="opt-min-conf" value="4" min="2" max="6" step="1" /></label>
+                  <label class="opt-chk"><input type="checkbox" id="opt-req-htf" checked /><span>Require H1/H4</span></label>
+                </div>
+              </div>
+
+              <div class="opt-box">
+                <div class="opt-hdr">3. POSITION MANAGEMENT PRO</div>
+                <div class="opt-fields">
+                  <label class="opt-chk"><input type="checkbox" id="opt-trail-on" /><span>ATR Trail Stop</span></label>
+                  <label><span>Trail Start (ATR)</span><input type="number" id="opt-trail-start" value="1.00" min="0.2" max="10" step="0.1" /></label>
+                  <label><span>Trail Dist (ATR)</span><input type="number" id="opt-trail-dist" value="1.00" min="0.2" max="10" step="0.1" /></label>
+                  <label><span>BE Lock (+$)</span><input type="number" id="opt-be-plus" value="0.10" min="0" max="10" step="0.05" /></label>
+                  <label><span>Partial Close %</span><input type="number" id="opt-partial-pct" value="50" min="10" max="90" step="10" /></label>
+                  <label><span>Poll Speed</span>
+                    <select id="opt-poll-ms">
+                      <option value="250" selected>250ms (MT5 Live Speed ⚡)</option>
+                      <option value="500">500ms (Ultra Fast)</option>
+                      <option value="1000">1s (Live Turbo)</option>
+                      <option value="2000">2s (Fast)</option>
+                      <option value="5000">5s (Normal)</option>
+                    </select>
+                  </label>
+                </div>
+              </div>
+
+              <div class="opt-box">
+                <div class="opt-hdr">4. CHART OVERLAYS &amp; TOOLS</div>
+                <div class="opt-fields">
+                  <label class="opt-chk"><input type="checkbox" id="opt-show-ema" checked /><span>Show EMAs</span></label>
+                  <label class="opt-chk"><input type="checkbox" id="opt-show-sr" checked /><span>Show S/R Lines</span></label>
+                  <label class="opt-chk"><input type="checkbox" id="opt-show-arrows" checked /><span>Signal Arrows</span></label>
+                  <label class="opt-chk"><input type="checkbox" id="opt-show-plan" checked /><span>Trade Plan</span></label>
+                  <label class="opt-chk"><input type="checkbox" id="opt-show-liq" checked /><span>PDH/PDL/OTE</span></label>
+                  <label class="opt-chk"><input type="checkbox" id="opt-align-spot" checked /><span>Spot XAU Align</span></label>
+                  <label class="opt-chk"><input type="checkbox" id="opt-browser-notify" /><span>Desktop Alert</span></label>
+                </div>
+                <div class="opt-actions">
+                  <button id="btn-export-csv" class="close-btn">Export CSV</button>
+                  <button id="btn-reset-paper" class="close-btn text-amber">Reset Account</button>
+                  <button id="btn-reset-options" class="close-btn text-red">Reset Defaults</button>
+                </div>
+              </div>
+
+              <div class="opt-box opt-box-full">
+                <div class="opt-hdr">
+                  <span>5. TELEGRAM SIGNALS &amp; Q&amp;A BOT PRO (24/7 AUTO-REPLY)</span>
+                  <div style="display:flex;gap:6px;align-items:center;">
+                    <span id="tg-bot-pill" class="badge badge-amber">BOT: OFF</span>
+                    <span id="tg-badge" class="badge badge-amber">NOT CONFIGURED</span>
+                  </div>
+                </div>
+                <div class="tg-fields">
+                  <label><span>Bot Token (@BotFather)</span><input type="password" id="tg-token" placeholder="Paste Bot Token (saved to lirunex_telegram.cfg)" autocomplete="off" /></label>
+                  <label><span>Chat IDs (All Auto-Joined)</span><input type="text" id="tg-chat-id" placeholder="Auto-adds any Telegram/Group that sends /start (comma-separated)" /></label>
+                  <label><span>Cooldown (s)</span><input type="number" id="tg-cooldown" value="10" min="10" max="3600" step="5" /></label>
+                  <label class="opt-chk"><input type="checkbox" id="tg-auto-send" checked /><span>Auto-Send Every 10s</span></label>
+                </div>
+                <div class="tg-actions">
+                  <button id="btn-tg-save" class="close-btn text-gold">Save Config (Web + MT5)</button>
+                  <button id="btn-tg-detect" class="close-btn text-amber">Auto-Detect Chat ID</button>
+                  <button id="btn-tg-test" class="close-btn">Send Test Alert</button>
+                  <button id="btn-tg-signal" class="close-btn text-green">Send XAUUSD Signal</button>
+                  <button id="btn-tg-chart" class="close-btn text-gold">Send Chart PNG</button>
+                  <button id="btn-tg-scanner" class="close-btn">Send Scanner Digest</button>
+                  <span id="tg-status-msg" class="muted-small">Enter Bot Token &amp; Chat ID once &mdash; shared securely with MT5 EA.</span>
+                </div>
+                <div class="tg-qa-row">
+                  <input type="text" id="tg-qa-input" placeholder="សាកល្បងសួរ Signal: /signal, /ict, /scan, eurusd, មាន signal អត់?" value="/signal" />
+                  <button id="btn-tg-ask" class="close-btn text-gold">Ask Bot Preview</button>
+                  <button id="btn-tg-ask-send" class="close-btn text-green">Ask &amp; Send to TG</button>
+                  <a href="https://t.me/TONG_168A" target="_blank" rel="noopener noreferrer" class="tg-qr-inline" title="Scan or open @TONG_168A Telegram">
+                    <img src="assets/tg_tong168a_qr.jpg" alt="@TONG_168A QR" />
+                    <span>@TONG_168A</span>
+                  </a>
+                </div>
+                <pre id="tg-qa-preview" class="tg-qa-preview hidden"></pre>
+              </div>
+
+              <div class="opt-box opt-box-full" id="cloud-backup-box">
+                <div class="opt-hdr">
+                  <span>6. &#x2601;&#xFE0F; CLOUD SAVE, FULL BACKUP &amp; RESTORE PRO</span>
+                  <span id="cloud-backup-badge" class="badge badge-green">READY</span>
+                </div>
+                <div class="tg-actions" style="flex-wrap:wrap;gap:6px;">
+                  <button id="btn-cloud-zip" class="close-btn text-gold">&#x2601;&#xFE0F; Download Full Project ZIP</button>
+                  <button id="btn-cloud-json" class="close-btn text-green">&#x1F4BE; Export Cloud JSON (History+Opts)</button>
+                  <button id="btn-cloud-restore" class="close-btn text-cyan">&#x267B;&#xFE0F; Restore JSON Backup</button>
+                  <input type="file" id="inp-cloud-restore" accept=".json" class="hidden" />
+                  <span id="cloud-backup-status" class="muted-small">គ្មាន Telegram Token ក្នុងឯកសារ Backup ទេ (សុវត្ថិភាព ១០០%) &bull; អាចផ្ទុកលើ Google Drive / OneDrive / GitHub</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div id="tab-killzones" class="tab-pane">
+            <div class="specs-grid">
+              <div class="spec-item"><span>Asian Killzone (Liquidity Build)</span><strong>00:00–04:00 UTC (07:00–11:00 +07)</strong></div>
+              <div class="spec-item"><span>London Open Killzone</span><strong>07:00–10:00 UTC (14:00–17:00 +07)</strong></div>
+              <div class="spec-item"><span>NY AM Killzone (Highest Gold Vol)</span><strong>12:00–15:00 UTC (19:00–22:00 +07)</strong></div>
+              <div class="spec-item"><span>London Close / NY PM</span><strong>15:00–17:00 &amp; 18:00–20:00 UTC</strong></div>
+              <div class="spec-item"><span>Keyboard: Stage Order</span><strong>[B] Buy | [S] Sell | [Esc] Cancel</strong></div>
+              <div class="spec-item"><span>Keyboard: Timeframes</span><strong>[1]=M1 [2]=M5 [3]=M15 [4]=M30 [5]=H1 [6]=H4</strong></div>
+            </div>
+          </div>
+
+          <div id="tab-specs" class="tab-pane">
+            <div class="specs-grid">
+              <div class="spec-item"><span>Broker / Account</span><strong>Lirunex Standard</strong></div>
+              <div class="spec-item"><span>Symbol</span><strong id="spec-sym">XAUUSD (Gold Spot)</strong></div>
+              <div class="spec-item"><span>Contract Size</span><strong id="spec-contract">100 oz / 1.00 lot</strong></div>
+              <div class="spec-item"><span>Min / Max Lot</span><strong id="spec-maxlot">0.01 / 100.00</strong></div>
+              <div class="spec-item"><span>Lot Step</span><strong>0.01</strong></div>
+              <div class="spec-item"><span>Tick Size / Value</span><strong id="spec-tick">0.01 / $1.00</strong></div>
+              <div class="spec-item"><span>Risk Rule</span><strong>0.50% (Strict MinLot Guard)</strong></div>
+              <div class="spec-item"><span>Daily Loss Lock</span><strong>2.00% Equity Drawdown</strong></div>
+              <div class="spec-item"><span>MT5 Web Terminal</span><strong><a href="https://web.metatrader.app/terminal?lang=en" target="_blank" rel="noopener noreferrer" style="color:#38bdf8;text-decoration:none;">web.metatrader.app &#x2197;</a></strong></div>
+            </div>
+          </div>
+
+          <div id="tab-founder" class="tab-pane">
+            <div class="founder-layout">
+              <div class="founder-profile-card">
+                <a href="assets/brand_banner.jpg" target="_blank" class="brand-banner-card" title="Click to open Full HD Brand Logo Banner">
+                  <img src="assets/brand_banner.jpg" alt="Lirunex XAUUSD Pro Official Brand Logo" />
+                </a>
+                <div class="founder-hdr">
+                  <img src="assets/founder_1.jpg" alt="Founder Lirunex XAUUSD" class="founder-hero-img" />
+                  <div>
+                    <div class="founder-role-badge">&#x1F451; FOUNDER &amp; LEAD GOLD TRADER</div>
+                    <h3 class="founder-name">LIRUNEX XAUUSD PRO</h3>
+                    <div class="founder-sub">Cambodia Institutional Gold Desk &bull; XAUUSD / XAUUSD.r</div>
+                  </div>
+                </div>
+                <div class="founder-stats">
+                  <div><span>Dec 2026 USD</span><strong id="founder-usd-stat" class="text-green">+10,089.19 USD</strong></div>
+                  <div><span>Dec 2026 USC</span><strong id="founder-usc-stat" class="text-cyan">+23,693.89 USC</strong></div>
+                  <div><span>Desk Focus</span><strong class="text-gold">8-Math • ICT • OF</strong></div>
+                </div>
+                <p class="founder-bio">
+                  ស្ថាបនិក និងអ្នកជំនាញវិភាគមាស <strong>XAUUSD</strong> ប្រើប្រាស់ប្រព័ន្ធ AI + គណិតវិទ្យា 8 ម៉ូដែល + ICT Smart Money + Order Flow + Liquidity Heatmap ដើម្បីចាប់ចំណុចចូលច្បាស់ៗ និងការពារដើមទុនជាចម្បង។
+                </p>
+              </div>
+              <div class="founder-gallery">
+                <a href="assets/brand_banner.jpg" target="_blank" class="founder-photo-card" title="Open Official Brand Banner">
+                  <img src="assets/brand_banner.jpg" alt="Lirunex XAUUSD Pro Banner" class="logo-fit-contain" />
+                  <span>&#x1F3C6; Official Brand Banner &bull; LIRUNEX</span>
+                </a>
+                <a href="assets/app_icon_512.png" target="_blank" class="founder-photo-card" title="Open 24k Gold Shield App Logo">
+                  <img src="assets/app_icon_512.png" alt="Lirunex Au Shield Logo" class="logo-fit-contain" />
+                  <span>&#x1F6E1;&#xFE0F; App Shield Logo &bull; 24k Gold Au</span>
+                </a>
+                <a href="assets/tg_tong168a_qr.jpg" target="_blank" class="founder-photo-card" title="Open Telegram QR @TONG_168A">
+                  <img src="assets/tg_tong168a_qr.jpg" alt="Telegram @TONG_168A QR" class="logo-fit-contain" />
+                  <span>&#x1F4F1; Telegram Signal QR &bull; @TONG_168A</span>
+                </a>
+                <a href="assets/founder_1.jpg" target="_blank" class="founder-photo-card" title="Open full photo">
+                  <img src="assets/founder_1.jpg" alt="Founder Photo 1" />
+                  <span>&#x1F451; Founder &bull; Executive Mode</span>
+                </a>
+                <a href="assets/founder_2.jpg" target="_blank" class="founder-photo-card" title="Open full photo">
+                  <img src="assets/founder_2.jpg" alt="Founder Photo 2" />
+                  <span>&#x1F697; Founder &bull; On The Move</span>
+                </a>
+                <a href="assets/founder_3.jpg" target="_blank" class="founder-photo-card" title="Open full photo">
+                  <img src="assets/founder_3.jpg" alt="Founder Photo 3" />
+                  <span>&#x1F30A; Founder &bull; Island Vision</span>
+                </a>
+              </div>
+            </div>
+          </div>
+
+          <div id="tab-logs" class="tab-pane">
+            <div id="activity-log" class="log-list"></div>
+          </div>
+
+          <!-- Large Dedicated Gold 31-Chapter Auto Financial & Quant Math Studio Panel -->
+          <div id="tab-math31" class="tab-pane">
+            <div class="m31-shell" id="m31-shell">
+              <div class="m31-topbar">
+                <div>
+                  <h2 class="m31-title">&#x1F9EE; ផ្ទាំងធំ៖ គណិតវិទ្យាទីផ្សារមាស ៣១ ជំពូក (Auto Live Calculation)</h2>
+                  <div class="m31-sub">គណនាស្វ័យប្រវត្តិលើតម្លៃមាសផ្ទាល់ XAUUSD / BTCUSD &bull; រូបមន្តមូលដ្ឋាន ដល់ AI / Calculus / Risk / Derivatives / Universal Model</div>
+                </div>
+                <div class="m31-top-btns">
+                  <button id="btn-m31-expand" class="tf-btn mt5-sync-btn live" title="Toggle Full-Screen Gold Math Panel">&#x26F6; ពង្រីកផ្ទាំងធំ</button>
+                  <button id="btn-m31-close" class="tf-btn hidden" title="Return to Chart View">&#x2715; បិទផ្ទាំងធំ</button>
+                </div>
+              </div>
+
+              <!-- Live Gold Valuation + Khmer Damloeng / Chi Hero Strip -->
+              <div class="m31-hero-grid">
+                <div class="m31-hero-card">
+                  <span>តម្លៃមាស 1 Ounce (31.10g)</span>
+                  <strong id="m31-oz" class="text-gold">$---.--</strong>
+                </div>
+                <div class="m31-hero-card">
+                  <span>1 ដំឡឹង (37.5g) USD</span>
+                  <strong id="m31-dam-usd" class="text-gold">$---.--</strong>
+                </div>
+                <div class="m31-hero-card">
+                  <span>1 ដំឡឹង (ប្រាក់រៀល)</span>
+                  <strong id="m31-dam-khr" class="text-cyan">--- ៛</strong>
+                </div>
+                <div class="m31-hero-card">
+                  <span>1 ជី (3.75g ប្រាក់រៀល)</span>
+                  <strong id="m31-chi-khr" class="text-cyan">--- ៛</strong>
+                </div>
+                <div class="m31-hero-card">
+                  <span>Universal Net Profit (Ch.30)</span>
+                  <strong id="m31-univ-np" class="text-green">$---</strong>
+                </div>
+                <div class="m31-hero-card">
+                  <span>AI &amp; 31-Ch Verdict</span>
+                  <strong id="m31-verdict" class="text-amber">ANALYZING</strong>
+                </div>
+              </div>
+
+              <!-- Auto Interactive Financial Calculator on Live Gold -->
+              <div class="m31-calc-box">
+                <div class="m31-calc-inputs">
+                  <label>ទុន Capital ($) <input id="m31-in-cap" type="number" value="10000" min="10" step="100" /></label>
+                  <label>Lot Size <input id="m31-in-lot" type="number" value="0.10" min="0.01" max="100" step="0.01" /></label>
+                  <label>Comm ($/lot) <input id="m31-in-comm" type="number" value="7" min="0" step="0.5" /></label>
+                  <label>Tax / Fee % <input id="m31-in-tax" type="number" value="5" min="0" max="50" step="0.5" /></label>
+                  <label>អត្រា ៛ / $ <input id="m31-in-khr" type="number" value="4050" min="3500" max="5000" step="10" /></label>
+                  <label>Comp. Months <input id="m31-in-months" type="number" value="12" min="1" max="120" step="1" /></label>
+                </div>
+                <div class="m31-calc-results" id="m31-calc-results">
+                  <span>TP1 Gross: <strong id="m31-c-gross">$---</strong></span>
+                  <span>SL Risk: <strong id="m31-c-sl" class="text-red">$---</strong></span>
+                  <span>Fees + Tax: <strong id="m31-c-fees">$---</strong></span>
+                  <span>Net Profit (NP): <strong id="m31-c-net" class="text-green">$---</strong></span>
+                  <span>Net (KHR): <strong id="m31-c-net-khr" class="text-cyan">--- ៛</strong></span>
+                  <span>ROI %: <strong id="m31-c-roi">---%</strong></span>
+                  <span>BEP Move: <strong id="m31-c-bep">$---</strong></span>
+                  <span>Compound FV: <strong id="m31-c-fv" class="text-gold">$---</strong></span>
+                </div>
+              </div>
+
+              <!-- Category Filter Pills -->
+              <div class="m31-filters" id="m31-filter-group">
+                <button class="seg-btn active" data-mcat="ALL">ទាំង ៣១ ជំពូក (ALL 31)</button>
+                <button class="seg-btn" data-mcat="core">1–5 មូលដ្ឋាន &bull; ភាគរយ &bull; ទិញ-លក់</button>
+                <button class="seg-btn" data-mcat="finance">6–11 ធនាគារ &bull; កម្ចី &bull; TVM &bull; BEP &bull; ស្តុក</button>
+                <button class="seg-btn" data-mcat="quant">12–16 ស្ថិតិ &bull; Prob &bull; Regression &bull; Calculus &bull; Matrix</button>
+                <button class="seg-btn" data-mcat="ai">17–23 Payment &bull; BTC &bull; ML &bull; Risk &bull; Options</button>
+                <button class="seg-btn" data-mcat="pro">24–31 គណនេយ្យ &bull; Forecast &bull; FX រៀល &bull; Numerical &bull; AI</button>
+              </div>
+
+              <!-- 31 Live Chapter Cards Grid -->
+              <div id="math31-grid" class="m31-grid">
+                <div class="empty-cell">កំពុងគណនារូបមន្តទាំង ៣១ ជំពូកលើទិន្នន័យមាសផ្ទាល់...</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Dedicated Crypto & Bitcoin Mathematics + Analysis Studio -->
+          <div id="tab-btcpro" class="tab-pane">
+            <div class="m31-shell">
+              <div class="m31-topbar">
+                <div>
+                  <h3 class="m31-title" style="color:#fbbf24;">&#x20BF; CRYPTO &amp; BITCOIN QUANT MATHEMATICS + ANALYSIS STUDIO</h3>
+                  <div class="m31-sub">ប្រព័ន្ធគណិតវិទ្យា និងវិភាគ Crypto BTC: Stock-to-Flow (S2F) &bull; Power-Law &bull; Mayer Multiple &bull; Safe Leverage &bull; Liquidation &bull; DCA + Top-8 Coins</div>
+                </div>
+                <div class="m31-top-btns">
+                  <button id="btn-btcpro-refresh" type="button" class="close-btn text-gold">&#x21bb; Refresh BTC Math</button>
+                  <button id="btn-btcpro-tg" type="button" class="close-btn text-green">&#x1F4F2; Send BTC Math to TG</button>
+                  <button id="btn-btcpro-chart" type="button" class="close-btn text-cyan">&#x1F4C8; Open BTC Chart</button>
+                  <button id="btn-btcpro-expand" type="button" class="close-btn text-gold">&#x26F6; Full Screen</button>
+                  <button id="btn-btcpro-close" type="button" class="close-btn text-red">&#x2715; Close</button>
+                </div>
+              </div>
+
+              <!-- Live BTC Crypto Hero KPI Strip -->
+              <div class="m31-hero-grid">
+                <div class="m31-hero-card">
+                  <span>BTC Live Price (USD / KHR)</span>
+                  <strong id="bp-live-px" class="text-gold">$---</strong>
+                </div>
+                <div class="m31-hero-card">
+                  <span>Power-Law Fair Value &amp; Zone</span>
+                  <strong id="bp-pl-fair" class="text-cyan">$---</strong>
+                </div>
+                <div class="m31-hero-card">
+                  <span>Mayer &bull; S2F &bull; Dominance</span>
+                  <strong id="bp-mayer-s2f" class="text-amber">---</strong>
+                </div>
+                <div class="m31-hero-card">
+                  <span>Funding 8h &bull; VaR 95% &bull; Safe Lev</span>
+                  <strong id="bp-vol-lev" class="text-red">---</strong>
+                </div>
+                <div class="m31-hero-card">
+                  <span>Monte Carlo 30d &bull; Risk-Parity</span>
+                  <strong id="bp-mc-summary" class="text-gold">---</strong>
+                </div>
+                <div class="m31-hero-card">
+                  <span>1 BTC = Gold (oz) &bull; Mempool</span>
+                  <strong id="bp-gold-mem" class="text-gold">---</strong>
+                </div>
+                <div class="m31-hero-card" style="grid-column: span 2;">
+                  <span>BTC Signal (Entry / SL / TP1 / TP2 / TP3)</span>
+                  <strong id="bp-signal-verdict" class="text-green">ANALYZING</strong>
+                </div>
+              </div>
+
+              <!-- Live Monte Carlo GBM Fan & Power-Law Corridor Visualizer -->
+              <div class="bp-viz-box">
+                <div class="bp-viz-hdr">
+                  <span>&#x1F52E; MONTE CARLO GBM CONE (7D / 30D / 90D) &amp; POWER-LAW VALUATION CORRIDOR</span>
+                  <span id="bp-viz-meta" class="muted-small">Loading simulation...</span>
+                </div>
+                <canvas id="bp-mc-canvas" height="170"></canvas>
+              </div>
+
+              <!-- Auto Interactive BTC Leveraged Trade & DCA Calculator -->
+              <div class="m31-calc-box">
+                <div class="m31-calc-presets" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+                  <span class="muted-small">Quick Risk Presets:</span>
+                  <button type="button" class="preset-btn text-green" data-bppreset="safe">&#x1F6E1; Safe 2x (SL 2% / TP 6%)</button>
+                  <button type="button" class="preset-btn text-gold" data-bppreset="bal">&#x2696; Balanced 5x (SL 2% / TP 5%)</button>
+                  <button type="button" class="preset-btn text-red" data-bppreset="sniper">&#x26A1; Sniper 10x (SL 1.2% / TP 4%)</button>
+                </div>
+                <div class="m31-calc-inputs">
+                  <label>ទុន Capital ($) <input id="bp-in-cap" type="number" value="1000" min="10" step="50" /></label>
+                  <label>Side <select id="bp-in-side" style="width:100%;background:#0a0e17;color:#f8fafc;border:1px solid #334155;border-radius:5px;padding:5px 8px;font-size:12px;"><option value="BUY" selected>LONG (BUY)</option><option value="SELL">SHORT (SELL)</option></select></label>
+                  <label>Leverage (1x-50x) <input id="bp-in-lev" type="number" value="5" min="1" max="50" step="1" /></label>
+                  <label>SL Distance (%) <input id="bp-in-slpct" type="number" value="2.0" min="0.2" max="50" step="0.2" /></label>
+                  <label>TP Target (%) <input id="bp-in-tppct" type="number" value="5.0" min="0.5" max="200" step="0.5" /></label>
+                  <label>DCA $/ខែ <input id="bp-in-dca" type="number" value="200" min="10" step="20" /></label>
+                  <label>រយៈពេល (ខែ) <input id="bp-in-months" type="number" value="12" min="1" max="120" step="1" /></label>
+                  <label>អត្រា ៛ / $ <input id="bp-in-khr" type="number" value="4050" min="3500" max="5000" step="10" /></label>
+                </div>
+                <div class="m31-calc-results">
+                  <span>Position Size: <strong id="bp-c-btc" class="text-gold">--- BTC</strong></span>
+                  <span>Satoshis: <strong id="bp-c-sats" class="text-cyan">--- Sats</strong></span>
+                  <span>Est. Liq Price: <strong id="bp-c-liq" class="text-red">$---</strong></span>
+                  <span>SL Risk: <strong id="bp-c-risk" class="text-red">-$---</strong></span>
+                  <span>Net TP Profit: <strong id="bp-c-tp" class="text-green">+$---</strong></span>
+                  <span>Profit (KHR): <strong id="bp-c-khr" class="text-cyan">--- ៛</strong></span>
+                  <span>DCA Future Value (+18%/yr): <strong id="bp-c-dca" class="text-gold">$---</strong></span>
+                </div>
+              </div>
+
+              <!-- Category Filter Pills for 12 Crypto Math Modules -->
+              <div class="m31-filters" id="btcpro-filter-group">
+                <button type="button" class="seg-btn active" data-bpcat="ALL">ទាំង ១២ ផ្នែក (ALL 12)</button>
+                <button type="button" class="seg-btn" data-bpcat="onchain">On-Chain &bull; S2F &bull; Gold-BTC</button>
+                <button type="button" class="seg-btn" data-bpcat="valuation">Power-Law &bull; Mayer &bull; Monte Carlo</button>
+                <button type="button" class="seg-btn" data-bpcat="risk">Funding &bull; VaR 95% &bull; Safe Leverage</button>
+                <button type="button" class="seg-btn" data-bpcat="ai">AI Quant &bull; Signal BUY/SELL</button>
+              </div>
+
+              <!-- 12 Crypto/BTC Quant Cards -->
+              <div id="btcpro-cards-grid" class="m31-grid">
+                <div class="empty-cell">កំពុងគណនាប្រព័ន្ធគណិតវិទ្យា Crypto BTC ទាំង ១២ ផ្នែក...</div>
+              </div>
+
+              <!-- Live Top-8 Crypto Market Scanner -->
+              <div class="bt-table-wrap" style="max-height:260px;">
+                <table class="data-table scanner-table">
+                  <thead>
+                    <tr>
+                      <th>Coin</th>
+                      <th>Price ($)</th>
+                      <th>24h %</th>
+                      <th>MCap ($B)</th>
+                      <th>M15</th>
+                      <th>H1</th>
+                      <th>H4</th>
+                      <th>RSI(14)</th>
+                      <th>ADX</th>
+                      <th>Signal</th>
+                      <th>View</th>
+                    </tr>
+                  </thead>
+                  <tbody id="btcpro-coins-tbody">
+                    <tr><td colspan="11" class="empty-cell">Loading live Top-8 Crypto coins...</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- Dedicated BIG ALL-AI Pre-Move & Gold Market Maker Tricks Studio -->
+          <div id="tab-allai" class="tab-pane">
+            <div class="m31-shell">
+              <div class="m31-topbar">
+                <div>
+                  <h3 class="m31-title" style="color:#38bdf8;">&#x1F9E0; CHATGPT + ALL-AI វិភាគមាសមុន &amp; ចាប់ល្បិចម្ចាស់ផ្សារ</h3>
+                  <div class="m31-sub">បូកបញ្ចូល ChatGPT (OpenAI GPT-4o), Google Gemini, DeepSeek, Claude, Grok + 6 Local AI Engines វិភាគមុន &amp; ចាប់អន្ទាក់ Stop-Hunt</div>
+                </div>
+                <div class="m31-top-btns">
+                  <button id="btn-allai-big-refresh" type="button" class="close-btn text-cyan">&#x21bb; Refresh Live</button>
+                  <button id="btn-allai-big-buy" type="button" class="close-btn text-green">&#x1F7E2; Stage BUY</button>
+                  <button id="btn-allai-big-sell" type="button" class="close-btn text-red">&#x1F534; Stage SELL</button>
+                  <button id="btn-allai-big-tg" type="button" class="close-btn text-gold">&#x1F4F2; Send ALL-AI &amp; ល្បិច TG</button>
+                  <button id="btn-allai-big-expand" type="button" class="close-btn text-gold">&#x26F6; Full Screen</button>
+                  <button id="btn-allai-big-close" type="button" class="close-btn text-red">&#x2715; Close</button>
+                </div>
+              </div>
+
+              <!-- Hero KPI Strip -->
+              <div class="m31-hero-grid">
+                <div class="m31-hero-card">
+                  <span>Live Symbol &amp; Price</span>
+                  <strong id="aa-big-price" class="text-gold">---</strong>
+                </div>
+                <div class="m31-hero-card">
+                  <span>ALL-AI Pre-Move Verdict</span>
+                  <strong id="aa-big-verdict" class="text-cyan">ANALYZING</strong>
+                </div>
+                <div class="m31-hero-card">
+                  <span>6-AI Agreement Score</span>
+                  <strong id="aa-big-votes" class="text-amber">---</strong>
+                </div>
+                <div class="m31-hero-card">
+                  <span>Market Maker Trap Risk</span>
+                  <strong id="aa-big-trap-risk" class="text-red">SCANNING</strong>
+                </div>
+                <div class="m31-hero-card">
+                  <span>DXY &amp; Gold Inverse Rule</span>
+                  <strong id="aa-big-dxy" class="text-gold">---</strong>
+                </div>
+                <div class="m31-hero-card" style="grid-column: span 2;">
+                  <span>Pre-Move Primary Sniper Plan (Entry / SL / TP1-3)</span>
+                  <strong id="aa-big-plan" class="text-green">---</strong>
+                </div>
+              </div>
+
+              <!-- Big UP vs DOWN Probability Gauge Bar -->
+              <div class="allai-big-gauge">
+                <div class="of-pressure-row">
+                  <span id="aa-big-up-lbl" class="text-green" style="font-size:13px;font-weight:800;">&#x1F7E2; ឡើង UP 50%</span>
+                  <div class="of-bar-track" style="height:14px;"><div id="aa-big-bar-up" class="of-bar-buy" style="width:50%"></div></div>
+                  <span id="aa-big-dn-lbl" class="text-red" style="font-size:13px;font-weight:800;">&#x1F534; ចុះ DOWN 50%</span>
+                </div>
+              </div>
+
+              <!-- Super-AI Council: ChatGPT + Gemini + DeepSeek + Claude + Grok -->
+              <div id="ai-council-box" class="ai-council-box">
+                <div class="allai-big-panel-hdr">
+                  <span>&#x1F916; CHATGPT + GEMINI + DEEPSEEK + CLAUDE + GROK (SUPER-AI COUNCIL)</span>
+                  <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                    <span id="aa-council-badge" class="badge badge-cyan">READY</span>
+                    <button id="btn-ai-keys-toggle" type="button" class="mini-btn" style="padding:3px 9px;border-color:rgba(251,191,36,0.65);color:#fbbf24;">&#x2699;&#xFE0F; API Keys (ChatGPT/Gemini/DeepSeek)</button>
+                    <button id="btn-ai-council-tg" type="button" class="mini-btn text-green" style="padding:3px 9px;">&#x1F4F2; Send Council TG</button>
+                  </div>
+                </div>
+
+                <!-- Collapsible API Keys Configuration Drawer -->
+                <div id="ai-keys-drawer" class="ai-keys-drawer hidden">
+                  <div class="muted-small" style="color:#fde047;font-weight:700;">&#x1F510; ដាក់ API Key ពិតប្រាកដ (រក្សាទុកសុវត្ថិភាពលើ Server Local — ទទេក៏ប្រើ 6 Built-in AI បានដែរ!)</div>
+                  <div class="ai-keys-grid">
+                    <label class="ai-key-field"><span>ChatGPT (OpenAI) <em id="st-key-openai"></em></span><input id="inp-key-openai" type="password" placeholder="sk-... (OpenAI API Key)" autocomplete="off" /><input id="inp-mod-openai" type="text" value="gpt-4o-mini" placeholder="gpt-4o-mini / gpt-4o" /></label>
+                    <label class="ai-key-field"><span>Google Gemini <em id="st-key-gemini"></em></span><input id="inp-key-gemini" type="password" placeholder="AIza... (Gemini API Key)" autocomplete="off" /><input id="inp-mod-gemini" type="text" value="gemini-2.5-flash" placeholder="gemini-2.5-flash" /></label>
+                    <label class="ai-key-field"><span>DeepSeek AI <em id="st-key-deepseek"></em></span><input id="inp-key-deepseek" type="password" placeholder="sk-... (DeepSeek API Key)" autocomplete="off" /><input id="inp-mod-deepseek" type="text" value="deepseek-chat" placeholder="deepseek-chat" /></label>
+                    <label class="ai-key-field"><span>Claude (Anthropic) <em id="st-key-anthropic"></em></span><input id="inp-key-anthropic" type="password" placeholder="sk-ant-... (Claude API Key)" autocomplete="off" /><input id="inp-mod-anthropic" type="text" value="claude-3-5-sonnet-latest" placeholder="claude-3-5-sonnet-latest" /></label>
+                    <label class="ai-key-field"><span>Grok (xAI) <em id="st-key-xai"></em></span><input id="inp-key-xai" type="password" placeholder="xai-... (xAI Grok Key)" autocomplete="off" /><input id="inp-mod-xai" type="text" value="grok-3-mini" placeholder="grok-3-mini" /></label>
+                  </div>
+                  <div style="display:flex;gap:8px;align-items:center;margin-top:6px;">
+                    <button id="btn-ai-keys-save" type="button" class="close-btn text-green">&#x1F4BE; Save AI Keys &amp; Run Council</button>
+                    <span id="ai-keys-status-txt" class="muted-small"></span>
+                  </div>
+                </div>
+
+                <!-- Interactive ChatGPT + All-AI Prompt Bar -->
+                <div class="ai-ask-row">
+                  <input id="ai-ask-input" type="text" class="ai-ask-inp" placeholder="សួរ ChatGPT &amp; All-AI (ឧ. តើមាសរៀបឡើងឬចុះ? ល្បិចម្ចាស់ផ្សារថ្ងៃនេះយ៉ាងម៉េច?)..." />
+                  <button id="btn-ai-ask-run" type="button" class="close-btn text-cyan">&#x1F680; Ask ChatGPT + All AI</button>
+                </div>
+
+                <!-- Council Grand Summary & 5 LLM Provider Cards -->
+                <div id="aa-council-grand" class="aa-council-grand">---</div>
+                <div id="aa-council-cards" class="aa-council-cards"></div>
+              </div>
+
+              <!-- Main 2-Column Big Studio Grid -->
+              <div class="allai-big-grid">
+                <!-- Left: 6 AI Engines + Dual UP/DOWN Sniper Matrix -->
+                <div class="allai-big-panel">
+                  <div class="allai-big-panel-hdr">
+                    <span>&#x1F916; 6 AI ENGINES FUSION (វិភាគមុនចេញទិសដៅ)</span>
+                    <span id="aa-big-conf-pill" class="badge badge-cyan">CONF --%</span>
+                  </div>
+                  <div id="aa-big-engines-grid" class="allai-engine-cards"></div>
+                  <div class="allai-big-panel-hdr" style="margin-top:8px;">
+                    <span>&#x1F3AF; គម្រោងចូលលេងទាំង ២ទិស (PRE-MOVE UP vs DOWN PLAN)</span>
+                    <span id="aa-big-levels-pill" class="muted-small font-mono">PDH / PDL</span>
+                  </div>
+                  <div id="aa-big-dual-matrix" class="allai-big-dual-row"></div>
+                </div>
+
+                <!-- Right: Gold Market Maker Tricks + Counter-Trap Playbook -->
+                <div class="allai-big-panel">
+                  <div class="allai-big-panel-hdr">
+                    <span>&#x1FAA4; ល្បិចម្ចាស់ផ្សារមាស &amp; អន្ទាក់ STOP-LOSS (ACTIVE TRAPS)</span>
+                    <span id="aa-big-trick-count" class="badge badge-amber">0 TRAPS</span>
+                  </div>
+                  <div id="aa-big-tricks-grid" class="allai-big-tricks"></div>
+                  <div class="allai-big-panel-hdr" style="margin-top:8px;">
+                    <span>&#x1F6E1;&#xFE0F; ក្បួន ៥យ៉ាងតាមដានល្បិចម្ចាស់ផ្សារមាស (LIVE WATCHLIST)</span>
+                  </div>
+                  <div id="aa-big-playbook" class="allai-playbook-grid"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Dedicated CoinAnk / Bookmap Style Gold USD Liquidation Heatmap Studio -->
+          <div id="tab-liqmap" class="tab-pane">
+            <div class="m31-shell">
+              <div class="m31-topbar">
+                <div>
+                  <h3 class="m31-title" style="color:#fde047;">&#x1F525; GOLD USD LIQUIDATION HEATMAP PRO (CoinAnk &amp; Bookmap View)</h3>
+                  <div class="m31-sub">ផែនទីកំដៅ Liquidation មាស (Time &times; Price): ពណ៌លឿង/បៃតងភ្លឺ = កញ្ចុំ Short &amp; Long Liquidation ធំៗដែលម្ចាស់ផ្សារតែងអូសកៀរ (10x–100x Pools + PDH/PDL/EQH/EQL/OB)</div>
+                </div>
+                <div class="m31-top-btns">
+                  <div class="seg-group" id="liq-sym-group">
+                    <button type="button" class="seg-btn active" data-lsym="XAUUSD">XAUUSD Gold</button>
+                    <button type="button" class="seg-btn" data-lsym="BTCUSD">BTCUSD</button>
+                  </div>
+                  <div class="seg-group" id="liq-tf-group">
+                    <button type="button" class="seg-btn" data-ltf="M5">M5</button>
+                    <button type="button" class="seg-btn active" data-ltf="M15">M15</button>
+                    <button type="button" class="seg-btn" data-ltf="H1">H1</button>
+                    <button type="button" class="seg-btn" data-ltf="H4">H4</button>
+                  </div>
+                  <div class="seg-group" id="liq-pal-group">
+                    <button type="button" class="seg-btn active" data-lpal="viridis">Viridis (CoinAnk)</button>
+                    <button type="button" class="seg-btn" data-lpal="plasma">Plasma (Binance)</button>
+                    <button type="button" class="seg-btn" data-lpal="bookmap">Bookmap Thermal</button>
+                    <button type="button" class="seg-btn" data-lpal="inferno">Inferno Fire</button>
+                  </div>
+                  <button id="btn-liq-zin" type="button" class="close-btn" title="Zoom In (+)">+</button>
+                  <button id="btn-liq-zout" type="button" class="close-btn" title="Zoom Out (-)">&minus;</button>
+                  <button id="btn-liq-zreset" type="button" class="close-btn" title="Reset 1:1">1:1</button>
+                  <button id="btn-liq-bub-tog" type="button" class="close-btn text-green">&#x1F388; Balloons: ON</button>
+                  <button id="btn-liq-refresh" type="button" class="close-btn text-cyan">&#x21bb; Refresh</button>
+                  <button id="btn-liq-tg" type="button" class="close-btn text-green">&#x1F4F2; Send Liq TG</button>
+                  <button id="btn-liq-expand" type="button" class="close-btn text-gold">&#x26F6; Full Screen</button>
+                  <button id="btn-liq-close" type="button" class="close-btn text-red">&#x2715; Close</button>
+                </div>
+              </div>
+
+              <!-- Hero KPI Strip -->
+              <div class="m31-hero-grid">
+                <div class="m31-hero-card">
+                  <span>Live Symbol &amp; TF</span>
+                  <strong id="liq-kpi-price" class="text-gold">---</strong>
+                </div>
+                <div class="m31-hero-card">
+                  <span>&#x1F534; Top Short Liq Magnet (លើ)</span>
+                  <strong id="liq-kpi-short" class="text-red">---</strong>
+                </div>
+                <div class="m31-hero-card">
+                  <span>&#x1F7E2; Top Long Liq Magnet (ក្រោម)</span>
+                  <strong id="liq-kpi-long" class="text-green">---</strong>
+                </div>
+                <div class="m31-hero-card">
+                  <span>Perp Funding &amp; Open Interest</span>
+                  <strong id="liq-kpi-venue" class="text-cyan">---</strong>
+                </div>
+                <div class="m31-hero-card" style="grid-column: span 2;">
+                  <span>Liquidation Magnet Verdict (ទិសដៅមេដែកទាញតម្លៃ)</span>
+                  <strong id="liq-kpi-verdict" class="text-amber">---</strong>
+                </div>
+              </div>
+
+              <!-- CoinAnk / Bookmap Interactive 2D Thermal Canvas -->
+              <div class="liq-canvas-box">
+                <canvas id="liqmap-canvas"></canvas>
+                <div id="liqmap-tooltip" class="liq-tooltip hidden"></div>
+              </div>
+
+              <!-- Bottom Top Clusters Lists -->
+              <div class="liq-lists-grid">
+                <div class="allai-big-panel">
+                  <div class="allai-big-panel-hdr">
+                    <span>&#x1F534; SHORT LIQUIDATION CLUSTERS (ខាងលើ — អ្នកលក់ត្រូវបង្ខំបិទ / Short Squeeze)</span>
+                    <span id="liq-short-total" class="badge badge-red">$0M</span>
+                  </div>
+                  <div id="liq-short-list" class="liq-cluster-list"></div>
+                </div>
+                <div class="allai-big-panel">
+                  <div class="allai-big-panel-hdr">
+                    <span>&#x1F7E2; LONG LIQUIDATION CLUSTERS (ខាងក្រោម — អ្នកទិញត្រូវបង្ខំបិទ / Long Flush)</span>
+                    <span id="liq-long-total" class="badge badge-green">$0M</span>
+                  </div>
+                  <div id="liq-long-list" class="liq-cluster-list"></div>
+                </div>
+              </div>
+
+              <!-- ALL-IN-ONE INSTITUTIONAL HEATMAP PRO SUITE (DOM + LEVERAGE + VOLUME PROFILE/MT5 + CORRELATION + SWEEPS) -->
+              <div class="hm-all-grid">
+                <div class="allai-big-panel">
+                  <div class="allai-big-panel-hdr">
+                    <span>&#x1F4CA; LIVE DOM ORDERBOOK DEPTH HEATMAP (ជញ្ជាំងអ្នកលក់ vs អ្នកទិញ)</span>
+                    <span id="hm-dom-imb-badge" class="badge badge-amber">50% / 50%</span>
+                  </div>
+                  <div id="hm-dom-ladder" class="hm-dom-ladder"></div>
+                </div>
+
+                <div class="allai-big-panel">
+                  <div class="allai-big-panel-hdr">
+                    <span>&#x26A1; LEVERAGE LIQUIDATION TIERS (100x / 50x / 25x / 20x / 10x)</span>
+                    <span id="hm-lev-price-badge" class="badge badge-cyan">LIVE</span>
+                  </div>
+                  <div id="hm-lev-tiers" class="hm-lev-tiers"></div>
+                </div>
+
+                <div class="allai-big-panel">
+                  <div class="allai-big-panel-hdr">
+                    <span>&#x1F4C8; VOLUME PROFILE + CVD DELTA + MT5 SERVER TICK FOOTPRINT</span>
+                    <span id="hm-vp-badge" class="badge badge-green">MT5 MIX</span>
+                  </div>
+                  <div id="hm-vp-delta" class="hm-vp-delta"></div>
+                </div>
+
+                <div class="allai-big-panel">
+                  <div class="allai-big-panel-hdr">
+                    <span>&#x1F30D; GOLD-MACRO CORRELATION HEATMAP MATRIX (XAU vs DXY/US10Y/EUR/XAG/BTC)</span>
+                    <span id="hm-corr-badge" class="badge badge-amber">MACRO</span>
+                  </div>
+                  <div id="hm-corr-matrix" class="hm-corr-grid"></div>
+                </div>
+              </div>
+
+              <div class="allai-big-panel" style="margin-top:10px;">
+                <div class="allai-big-panel-hdr">
+                  <span>&#x1F3AF; SESSION &amp; ICT STRUCTURE LIQUIDITY SWEEP HEATMAP (PDH / PDL / ASIA / BSL / SSL / EQH / EQL / OB)</span>
+                  <span id="hm-sweep-badge" class="badge badge-red">SWEEP RADAR</span>
+                </div>
+                <div id="hm-sweep-grid" class="hm-sweep-grid"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- External Multi-Web Gold & Crypto Signals Aggregator Tab -->
+          <div id="tab-websignals" class="tab-pane">
+            <div class="scanner-toolbar">
+              <div class="m31-filters">
+                <span class="badge badge-amber" id="ws-count-pill">LOADING SOURCES...</span>
+                <span class="muted-small" id="ws-tab-consensus">Consensus: ---</span>
+              </div>
+              <div class="scanner-meta">
+                <button id="btn-ws-refresh" class="tf-btn">&#x21bb; ទាញទិន្នន័យ Web ថ្មី</button>
+              </div>
+            </div>
+            <table class="data-table scanner-table">
+              <thead>
+                <tr>
+                  <th>Website</th>
+                  <th>Source / Pair</th>
+                  <th>Price / Chg%</th>
+                  <th>MA Rating</th>
+                  <th>Osc Rating</th>
+                  <th>M1</th>
+                  <th>M5</th>
+                  <th>M15</th>
+                  <th>H1</th>
+                  <th>H4</th>
+                  <th>RSI / ADX</th>
+                  <th>Web Signal</th>
+                </tr>
+              </thead>
+              <tbody id="websignals-tbody">
+                <tr><td colspan="12" class="empty-cell">កំពុងប្រមូល Signal មាសពី TradingView, Swissquote, Gold-API, GLD ETF, DXY &amp; RSS Feeds...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right Sidebar: Pro Control Panel -->
+      <aside class="sidebar">
+        <!-- Always-Visible Live CoinAnk/Bookmap Gold Liquidation Heatmap Card -->
+        <div class="card liq-inline-card" id="liq-inline-card">
+          <div class="card-hdr">
+            <span>&#x1F525; LIQUIDATION HEATMAP GOLD</span>
+            <div style="display:flex;align-items:center;gap:4px;">
+              <span id="liq-mini-badge" class="badge badge-amber">LIVE</span>
+              <button id="btn-liq-mini-full" type="button" class="mini-btn" style="padding:1px 6px;font-size:10px;border-color:rgba(250,204,21,0.7);color:#fde047;">&#x26F6; ផ្ទាំងធំ</button>
+            </div>
+          </div>
+          <div class="liq-mini-wrap">
+            <canvas id="liq-mini-canvas"></canvas>
+          </div>
+          <div id="liq-mini-summary" class="liq-mini-sum">កំពុងគូស Liquidation Heatmap Gold...</div>
+        </div>
+
+        <!-- Powerful Neural AI Dual UP/DOWN Analyzer Card -->
+        <div class="card ai-dual-card" id="ai-dual-card">
+          <div class="card-hdr">
+            <span>&#x1F916; AI ANALYZER PRO (វិភាគឡើង &amp; ចុះ)</span>
+            <span id="ai-verdict-badge" class="badge badge-amber">ANALYZING</span>
+          </div>
+          <div class="of-pressure-row">
+            <span id="ai-up-pct" class="text-green">🟢 ឡើង UP 50%</span>
+            <div class="of-bar-track"><div id="ai-bar-up" class="of-bar-buy" style="width:50%"></div></div>
+            <span id="ai-dn-pct" class="text-red">🔴 ចុះ DOWN 50%</span>
+          </div>
+          <div class="ai-dual-split">
+            <div class="ai-scen ai-scen-buy">
+              <div class="ai-scen-hdr">&#x1F7E2; ឡើង (BUY) <strong id="ai-buy-prob">50%</strong></div>
+              <div class="ai-kv"><span>Entry:</span><strong id="ai-buy-entry">---</strong></div>
+              <div class="ai-kv"><span>SL:</span><strong id="ai-buy-sl" class="text-red">---</strong></div>
+              <div class="ai-kv"><span>TP1:</span><strong id="ai-buy-tp1" class="text-green">---</strong></div>
+              <div class="ai-kv"><span>TP2:</span><strong id="ai-buy-tp2" class="text-green">---</strong></div>
+              <div class="ai-kv"><span>TP3:</span><strong id="ai-buy-tp3" class="text-cyan">---</strong></div>
+              <button id="btn-ai-stage-buy" type="button" class="preset-btn btn-buy" style="width:100%;margin-top:4px;">BUY SETUP</button>
+            </div>
+            <div class="ai-scen ai-scen-sell">
+              <div class="ai-scen-hdr">&#x1F534; ចុះ (SELL) <strong id="ai-sell-prob">50%</strong></div>
+              <div class="ai-kv"><span>Entry:</span><strong id="ai-sell-entry">---</strong></div>
+              <div class="ai-kv"><span>SL:</span><strong id="ai-sell-sl" class="text-red">---</strong></div>
+              <div class="ai-kv"><span>TP1:</span><strong id="ai-sell-tp1" class="text-green">---</strong></div>
+              <div class="ai-kv"><span>TP2:</span><strong id="ai-sell-tp2" class="text-green">---</strong></div>
+              <div class="ai-kv"><span>TP3:</span><strong id="ai-sell-tp3" class="text-cyan">---</strong></div>
+              <button id="btn-ai-stage-sell" type="button" class="preset-btn btn-sell" style="width:100%;margin-top:4px;">SELL SETUP</button>
+            </div>
+          </div>
+          <div id="ai-features-row" class="quant-drivers" style="margin-top:4px;"></div>
+          <div id="ai-dxy-rule" class="ai-dxy-rule">&#x1F4B5; ចំណាំ៖ បើ Dollar (DXY) ឡើង → មាសចុះ • បើ DXY ចុះ → មាសឡើង</div>
+          <div id="ai-advice-km" class="muted-small text-gold" style="margin-top:4px;font-weight:700;">---</div>
+          <div id="allai-master-box" class="allai-box">
+            <div class="allai-hdr">
+              <span>&#x1F9E0; ALL-AI វិភាគមុន &amp; ល្បិចមាស</span>
+              <div style="display:flex;align-items:center;gap:4px;">
+                <span id="allai-trap-badge" class="badge badge-amber">SCANNING</span>
+                <button id="btn-allai-big-open" type="button" class="mini-btn" style="padding:1px 6px;font-size:10px;border-color:rgba(251,191,36,0.65);color:#fbbf24;" title="បើកផ្ទាំងធំ ALL-AI វិភាគមុន &amp; ល្បិចមាស">&#x26F6; ផ្ទាំងធំ</button>
+              </div>
+            </div>
+            <div id="allai-verdict-line" class="allai-verdict">---</div>
+            <div id="allai-votes-row" class="allai-votes"></div>
+            <div id="allai-tricks-list" class="allai-tricks"></div>
+          </div>
+          <div class="btc-btn-row" style="margin-top:6px;">
+            <button id="btn-ai-send-tg" type="button" class="preset-btn text-cyan" style="flex:1;">&#x1F4F2; AI ឡើង/ចុះ TG</button>
+            <button id="btn-allai-tg" type="button" class="preset-btn text-gold" style="flex:1;">&#x1F9E0; ALL AI &amp; ល្បិច TG</button>
+          </div>
+        </div>
+
+        <!-- Instant Bitcoin (BTCUSD) Live Signal & AI Setup Card -->
+        <div class="card btc-signal-card" id="btc-signal-card">
+          <div class="card-hdr">
+            <span>&#x20BF; BITCOIN (BTCUSD) SIGNAL PRO</span>
+            <span id="btc-sig-badge" class="badge badge-amber">SCANNING</span>
+          </div>
+          <div class="btc-top-row">
+            <div>
+              <span class="k" style="font-size:10px;color:var(--muted);">BTC Live Price</span>
+              <div style="display:flex;align-items:baseline;gap:6px;">
+                <strong id="btc-live-px" class="text-gold" style="font-size:15px;">$---</strong>
+                <span id="btc-chg-pct" class="muted-small">0.00%</span>
+              </div>
+            </div>
+            <div style="text-align:right;">
+              <span class="k" style="font-size:10px;color:var(--muted);">Quant &bull; +10m Target</span>
+              <div id="btc-quant-line" class="mono" style="font-size:11px;font-weight:700;">BUY 50% &bull; ---</div>
+            </div>
+          </div>
+          <div class="kv-grid" style="margin-top:6px;">
+            <div><span class="k">Entry (BTC)</span><strong id="btc-entry">---</strong></div>
+            <div><span class="k">SL (Risk)</span><strong id="btc-sl" class="text-red">---</strong></div>
+            <div><span class="k">TP1 Target</span><strong id="btc-tp1" class="text-green">---</strong></div>
+            <div><span class="k">TP2 / TP3</span><strong id="btc-tp2" class="text-cyan">---</strong></div>
+          </div>
+          <div id="btc-reason" class="muted-small" style="margin-top:5px;color:#eab308;">---</div>
+          <div class="btc-btn-row" style="margin-top:7px;">
+            <button id="btn-switch-btc" class="preset-btn btc-open-btn">&#x1F4CA; Open BTC Chart &amp; Quant</button>
+            <button id="btn-btc-open-studio" class="preset-btn text-gold" title="Open Full 12-Model Crypto BTC Math Studio">&#x20BF; Math 12</button>
+            <button id="btn-send-btc-tg" class="preset-btn" title="Send Live BTCUSD Chart &amp; Signal to Telegram">&#x1F4F2; BTC TG</button>
+          </div>
+        </div>
+
+        <!-- Multi-Web Gold & Crypto Aggregated Signal Card -->
+        <div class="card ws-card" id="web-signals-card">
+          <div class="card-hdr">
+            <span>&#x1F310; WEB GOLD SIGNALS (Web ទាំងអស់)</span>
+            <span id="ws-verdict-badge" class="badge badge-amber">SCANNING</span>
+          </div>
+          <div class="of-pressure-row">
+            <span id="ws-buy-pct" class="text-green">BUY 50%</span>
+            <div class="of-bar-track"><div id="ws-bar-buy" class="of-bar-buy" style="width:50%"></div></div>
+            <span id="ws-sell-pct" class="text-red">SELL 50%</span>
+          </div>
+          <div id="ws-tv-tfs" class="ws-tf-row"></div>
+          <div class="kv-grid" style="margin-top:6px;">
+            <div><span class="k">Median Web Gold</span><strong id="ws-median" class="text-gold">$---</strong></div>
+            <div><span class="k">Swissquote ECN</span><strong id="ws-swissquote">---</strong></div>
+            <div><span class="k">SPDR GLD ETF</span><strong id="ws-gld">---</strong></div>
+            <div><span class="k">Fear &amp; Greed</span><strong id="ws-fng">---</strong></div>
+          </div>
+          <button id="btn-ws-open-tab" class="preset-btn" style="width:100%;margin-top:7px;">&#x1F50D; មើលតារាង Signal ពី Web ទាំងអស់</button>
+        </div>
+
+        <!-- 8-Model Quant Math + ICT + Order Flow Pre-Signal Card -->
+        <div class="card" id="quant-card" style="border-color: rgba(234, 179, 8, 0.50);">
+          <div class="card-hdr">
+            <span>&#x1F9EE; QUANT MATH PRO (ទាយមុន BUY/SELL)</span>
+            <span id="qm-call-badge" class="badge badge-amber">CALCULATING</span>
+          </div>
+          <div class="of-pressure-row">
+            <span id="qm-buy-pct" class="text-green">BUY 50.0%</span>
+            <div class="of-bar-track"><div id="qm-bar-buy" class="of-bar-buy" style="width:50%"></div></div>
+            <span id="qm-sell-pct" class="text-red">SELL 50.0%</span>
+          </div>
+          <div class="kv-grid">
+            <div><span class="k">Bayes / Logit</span><strong id="qm-bayes">BF 1.0x • 50%</strong></div>
+            <div><span class="k">Cosine Align</span><strong id="qm-cosine">0%</strong></div>
+            <div><span class="k">Markov State</span><strong id="qm-markov">FLAT (50%↑)</strong></div>
+            <div><span class="k">Kalman Fair</span><strong id="qm-kalman">---</strong></div>
+            <div><span class="k">OU Eq (μ / Z)</span><strong id="qm-ou">---</strong></div>
+            <div><span class="k">Hurst H / Ent</span><strong id="qm-hurst">0.50 • 0.90</strong></div>
+            <div><span class="k">Barrier P(TP1)</span><strong id="qm-barrier">50.0% (σ=--)</strong></div>
+            <div><span class="k">EV / Half-Kelly</span><strong id="qm-kelly" class="text-gold">0.00R / 0.00%</strong></div>
+          </div>
+          <div id="qm-drivers" class="quant-drivers"></div>
+          <div class="card-foot" style="margin-top:6px;">
+            <span id="qm-explain" class="text-gold">---</span>
+          </div>
+        </div>
+
+        <!-- 10-Minute Market Forecast (Khmer + Statistical) -->
+        <div class="card" id="f10-card" style="border-color: rgba(56, 189, 248, 0.35);">
+          <div class="card-hdr">
+            <span>🔮 10-MIN FORECAST (ទាយ ១០ នាទី)</span>
+            <span id="f10-dir-badge" class="badge badge-amber">ANALYZING</span>
+          </div>
+          <div class="of-pressure-row">
+            <span id="f10-up-pct" class="text-green">ឡើង 50.0%</span>
+            <div class="of-bar-track"><div id="f10-bar-up" class="of-bar-buy" style="width:50%"></div></div>
+            <span id="f10-dn-pct" class="text-red">ចុះ 50.0%</span>
+          </div>
+          <div class="kv-grid">
+            <div><span class="k">គោលដៅ +10m</span><strong id="f10-target">---</strong></div>
+            <div><span class="k">ចន្លោះតម្លៃ</span><strong id="f10-range">---</strong></div>
+            <div><span class="k">ម៉ោងទាយ (+07)</span><strong id="f10-window">---</strong></div>
+            <div><span class="k">ស្ថិតិ M1 ដូចគ្នា</span><strong id="f10-hist">---</strong></div>
+          </div>
+          <div id="f10-reasons" style="margin-top:6px; font-size:11px; line-height:1.45; color:#cbd5e1;"></div>
+          <div class="card-foot" style="margin-top:6px;">
+            <span id="f10-action" class="text-gold">---</span>
+            <span id="f10-note" class="text-muted">ស្ថិតិ M1+OF (មិនមែន 100%)</span>
+          </div>
+        </div>
+
+        <!-- Account & Daily Protection -->
+        <div class="card">
+          <div class="card-hdr">
+            <span>ACCOUNT &amp; DAILY PROTECTION</span>
+            <span id="prot-badge" class="badge badge-green">ACTIVE</span>
+          </div>
+          <div class="kv-grid">
+            <div><span class="k">Balance</span><strong id="acc-balance">$10,000.00</strong></div>
+            <div><span class="k">Equity</span><strong id="acc-equity">$10,000.00</strong></div>
+            <div><span class="k">Free Margin</span><strong id="acc-margin">$10,000.00</strong></div>
+            <div><span class="k">Floating P/L</span><strong id="acc-float">$0.00</strong></div>
+          </div>
+          <div class="card-foot">
+            <span id="acc-today">Today: 0T (0W/0L) WR: 0%</span>
+            <span id="acc-daily-loss">Daily Loss: 0.00% / 2.00%</span>
+          </div>
+        </div>
+
+        <!-- Multi-Timeframe Matrix -->
+        <div class="card">
+          <div class="card-hdr">
+            <span>MULTI-TIMEFRAME ENGINE</span>
+            <span id="overall-signal-badge" class="badge badge-amber">WAIT</span>
+          </div>
+          <table class="mtf-table">
+            <thead>
+              <tr>
+                <th>TF</th>
+                <th>EMA</th>
+                <th>RSI14</th>
+                <th>MACD</th>
+                <th>SIG</th>
+              </tr>
+            </thead>
+            <tbody id="mtf-tbody"></tbody>
+          </table>
+          <div class="mtf-summary">
+            <div><span>Trend:</span> <strong id="mtf-trend">---</strong></div>
+            <div><span id="mtf-atr-lbl">ATR(M1):</span> <strong id="mtf-atr">$---</strong></div>
+            <div><span>Last Sig:</span> <strong id="mtf-last-sig">None</strong></div>
+            <div><span id="mtf-sr-lbl">S / R (M1):</span> <strong id="mtf-sr">--- / ---</strong></div>
+          </div>
+        </div>
+
+        <!-- Signal Trading Setup Card -->
+        <div class="card">
+          <div class="card-hdr">
+            <span>SIGNAL TRADING</span>
+            <div class="seg-group seg-mini" id="signal-mode-group">
+              <button class="seg-btn active" data-sigmode="M1_SCALP">M1 Scalp</button>
+              <button class="seg-btn" data-sigmode="MTF_STRICT">MTF</button>
+              <button class="seg-btn" data-sigmode="ICT_SMC">ICT</button>
+            </div>
+          </div>
+          <div class="sig-score-row">
+            <span id="sig-bias-label">Bias: ---</span>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <button id="btn-send-tg-chart" class="preset-btn" title="Send Live Annotated Chart Picture to Telegram">Chart TG</button>
+              <button id="btn-send-tg-signal" class="preset-btn" title="Send Current XAUUSD Signal/Plan to Telegram">Send TG</button>
+              <label class="toggle-inline">
+                <input type="checkbox" id="chk-sig-sound" checked />
+                <span>Sound</span>
+              </label>
+            </div>
+          </div>
+          <div class="conf-bar-track">
+            <div id="sig-conf-bar" class="conf-bar-fill" style="width: 0%"></div>
+          </div>
+          <div id="sig-checklist" class="sig-checklist"></div>
+          <div id="sig-summary" class="sig-summary">Analyzing M1 setup...</div>
+          <button id="btn-stage-signal" class="trade-btn btn-signal-wait" disabled>WAIT FOR SIGNAL SETUP</button>
+        </div>
+
+        <!-- ICT / Smart Money Concepts Card -->
+        <div class="card">
+          <div class="card-hdr">
+            <span>ICT SMART MONEY (SMC)</span>
+            <span id="ict-kz-badge" class="badge badge-amber">OUTSIDE KZ</span>
+          </div>
+          <div class="ict-grid">
+            <div><span>Zone (EQ 50%)</span><strong id="ict-zone">---</strong></div>
+            <div><span>Structure (MSS)</span><strong id="ict-mss">---</strong></div>
+            <div><span>Liquidity (BSL/SSL)</span><strong id="ict-liq">--- / ---</strong></div>
+            <div><span>Sweep Status</span><strong id="ict-sweep">NONE</strong></div>
+            <div><span>Bull FVG / OB</span><strong id="ict-bull-pd">---</strong></div>
+            <div><span>Bear FVG / OB</span><strong id="ict-bear-pd">---</strong></div>
+            <div><span>PDH / PDL</span><strong id="ict-pdhl">--- / ---</strong></div>
+            <div><span>Asia High / Low</span><strong id="ict-asia">--- / ---</strong></div>
+            <div><span>ADX Regime</span><strong id="ict-regime">---</strong></div>
+            <div><span>Inst. Power</span><strong id="ict-power" class="text-gold">-- / 100</strong></div>
+          </div>
+        </div>
+
+        <!-- Institutional Order Flow & Volume Profile Card -->
+        <div class="card">
+          <div class="card-hdr">
+            <span>ORDER FLOW &amp; VOLUME PROFILE</span>
+            <span id="of-bias-badge" class="badge badge-amber">BALANCED</span>
+          </div>
+          <div class="of-pressure-row">
+            <span id="of-buy-pct" class="text-green">BUY 50%</span>
+            <span id="of-sell-pct" class="text-red">SELL 50%</span>
+          </div>
+          <div class="of-bar-track">
+            <div id="of-bar-buy" class="of-bar-buy" style="width: 50%"></div>
+          </div>
+          <div class="ict-grid">
+            <div><span>Bar Delta / CVD</span><strong id="of-delta">---</strong></div>
+            <div><span>CVD Divergence</span><strong id="of-cvd-div">NONE</strong></div>
+            <div><span>POC (Vol Magnet)</span><strong id="of-poc" class="text-gold">---</strong></div>
+            <div><span>Value Area (VAH/VAL)</span><strong id="of-va">--- / ---</strong></div>
+            <div><span>Wick Absorption</span><strong id="of-abs">NONE</strong></div>
+            <div><span>Tape / VA Pos</span><strong id="of-pos">---</strong></div>
+          </div>
+          <div id="of-heatmap-zones" class="of-hm-zones">កំពុងស្កេនតំបន់ Heatmap អ្នកទិញ &amp; លក់...</div>
+        </div>
+
+        <!-- Risk & Pre-Trade Validation -->
+        <div class="card">
+          <div class="card-hdr">
+            <span>RISK &amp; PRE-TRADE CHECK</span>
+            <label class="toggle-inline">
+              <input type="checkbox" id="chk-news-block" />
+              <span>Sim News Block</span>
+            </label>
+          </div>
+          <div class="preset-row">
+            <span class="muted-small">Risk:</span>
+            <button type="button" class="preset-btn" data-preset-risk="0.25">0.25%</button>
+            <button type="button" class="preset-btn" data-preset-risk="0.50">0.50%</button>
+            <button type="button" class="preset-btn" data-preset-risk="1.00">1.00%</button>
+            <span class="muted-small" style="margin-left:auto;">RR:</span>
+            <button type="button" class="preset-btn" data-preset-rr="1.5">1:1.5</button>
+            <button type="button" class="preset-btn" data-preset-rr="2.0">1:2</button>
+            <button type="button" class="preset-btn" data-preset-rr="3.0">1:3</button>
+          </div>
+          <div class="risk-controls">
+            <label>
+              <span>Capital ($)</span>
+              <input type="number" id="inp-balance" value="10000" min="50" step="100" />
+            </label>
+            <label>
+              <span>Risk (%)</span>
+              <input type="number" id="inp-risk" value="0.50" min="0.1" max="5" step="0.1" />
+            </label>
+            <label>
+              <span>RR (1:X)</span>
+              <input type="number" id="inp-rr" value="2.0" min="0.5" max="10" step="0.5" />
+            </label>
+            <label>
+              <span>Max Spread ($)</span>
+              <input type="number" id="inp-max-spread" value="0.60" min="0.05" max="5" step="0.05" />
+            </label>
+          </div>
+          <div class="risk-preview">
+            <div><span>Calc Lot:</span> <strong id="rsk-lot">---</strong></div>
+            <div><span>Risk $:</span> <strong id="rsk-usd">---</strong></div>
+            <div><span>SL (1.5x ATR):</span> <strong id="rsk-sl">---</strong></div>
+            <div><span>TP (RR):</span> <strong id="rsk-tp">---</strong></div>
+          </div>
+          <div id="rsk-status" class="status-banner status-ok">READY &mdash; Manual Confirmation Required</div>
+        </div>
+
+        <!-- Manual Trading Buttons -->
+        <div class="card">
+          <div class="card-hdr">
+            <span>MANUAL EXECUTION</span>
+            <span class="muted-small">NO AUTO-TRADING</span>
+          </div>
+          <div class="btn-row-2">
+            <button id="btn-buy" class="trade-btn btn-buy">BUY XAUUSD</button>
+            <button id="btn-sell" class="trade-btn btn-sell">SELL XAUUSD</button>
+          </div>
+          <div class="btn-row-3">
+            <button id="btn-close-all" class="close-btn">CLOSE ALL</button>
+            <button id="btn-close-buy" class="close-btn text-green">CLOSE BUY</button>
+            <button id="btn-close-sell" class="close-btn text-red">CLOSE SELL</button>
+          </div>
+          <div class="btn-row-3">
+            <button id="btn-move-be" class="close-btn text-gold">MOVE BE</button>
+            <button id="btn-partial-close" class="close-btn">PART 50%</button>
+            <button id="btn-trail-tog" class="close-btn">TRAIL: OFF</button>
+          </div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- 2-Step Confirmation Modal -->
+  <div id="confirm-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-title" id="conf-title">CONFIRM ORDER</div>
+      <div class="modal-body" id="conf-body">Details...</div>
+      <div class="modal-timer" id="conf-timer">Expires in 15s</div>
+      <div class="modal-actions">
+        <button id="btn-conf-yes" class="trade-btn btn-buy">CONFIRM</button>
+        <button id="btn-conf-no" class="close-btn">CANCEL</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Indicators PRO Selector Modal (Syncs Pro Chart + TradingView Studies) -->
+  <div id="ind-pro-modal" class="modal-backdrop hidden">
+    <div class="modal-card ind-modal-card">
+      <div class="modal-title">&#x1F4CA; INDICATORS PRO &amp; TRADINGVIEW SYNC</div>
+      <div class="ind-sub">ជ្រើសរើស Indicator — ដំណើរការព្រមគ្នាលើ Pro Chart និង TradingView</div>
+      <div class="ind-presets">
+        <button type="button" class="preset-btn" data-indpreset="scalp">&#x26A1; Scalping PRO</button>
+        <button type="button" class="preset-btn" data-indpreset="ict">&#x1F3AF; ICT + VWAP</button>
+        <button type="button" class="preset-btn" data-indpreset="all">&#x1F525; All Indicators</button>
+        <button type="button" class="preset-btn" data-indpreset="clean">Clean Price</button>
+      </div>
+      <div class="ind-grid">
+        <label class="ind-item"><input type="checkbox" data-ind="ema" /><span><b>EMA Ribbon</b> (20 / 50 / 200)</span></label>
+        <label class="ind-item"><input type="checkbox" data-ind="bb" /><span><b>Bollinger Bands</b> (20, 2&sigma;)</span></label>
+        <label class="ind-item"><input type="checkbox" data-ind="st" /><span><b>SuperTrend</b> (10, 3.0 ATR)</span></label>
+        <label class="ind-item"><input type="checkbox" data-ind="vwap" /><span><b>VWAP</b> (Session Anchor)</span></label>
+        <label class="ind-item"><input type="checkbox" data-ind="ichi" /><span><b>Ichimoku Cloud</b> (9/26/52)</span></label>
+        <label class="ind-item"><input type="checkbox" data-ind="pivots" /><span><b>Pivot Points</b> (PP / R1 / S1)</span></label>
+        <label class="ind-item"><input type="checkbox" data-ind="rsi" /><span><b>RSI (14)</b> Momentum</span></label>
+        <label class="ind-item"><input type="checkbox" data-ind="macd" /><span><b>MACD (12,26,9)</b> Histogram</span></label>
+        <label class="ind-item"><input type="checkbox" data-ind="stoch" /><span><b>Stochastic</b> (14, 3, 3)</span></label>
+      </div>
+      <div class="modal-actions">
+        <button id="btn-ind-apply" type="button" class="trade-btn btn-buy">APPLY &amp; SYNC TV</button>
+        <button id="btn-ind-close" type="button" class="close-btn">CLOSE</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TradingView Copy & Pine Script v5 Modal -->
+  <div id="tv-copy-modal" class="modal-backdrop hidden">
+    <div class="modal-card ind-modal-card">
+      <div class="modal-title">&#x1F4CB; TRADINGVIEW COPY &amp; PINE SCRIPT v5</div>
+      <div class="ind-sub">ចម្លង Signal Setup ឬកូដ Pine Script v5 ទៅដាក់លើ TradingView.com ផ្ទាល់</div>
+      <div class="ind-presets">
+        <button id="btn-tvc-copy-sig" type="button" class="preset-btn text-green">&#x1F4CB; Copy Signal Text</button>
+        <button id="btn-tvc-copy-pine" type="button" class="preset-btn text-gold">&#x1F4DC; Copy Pine Script v5</button>
+        <a id="lnk-tvc-open" href="https://www.tradingview.com/chart/?symbol=OANDA%3AXAUUSD" target="_blank" rel="noopener noreferrer" class="preset-btn text-cyan" style="text-decoration:none;">&#x2197; Open TradingView</a>
+      </div>
+      <textarea id="tv-copy-text" class="pine-box" rows="12" readonly></textarea>
+      <div id="tv-copy-status" class="muted-small text-gold">Ready to copy to clipboard.</div>
+      <div class="modal-actions">
+        <button id="btn-tvc-copy-now" type="button" class="trade-btn btn-buy">COPY TO CLIPBOARD</button>
+        <button id="btn-tvc-close" type="button" class="close-btn">CLOSE</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Membership & Upgrade Modal (Free Trial 7D / PRO $15 / ULTRA $30) -->
+  <div id="plan-modal" class="modal-backdrop hidden">
+    <div class="modal-card modal-card-wide">
+      <div class="modal-hdr">
+        <h3>&#x1F451; MEMBERSHIP &amp; PLANS (FREE 7D &bull; PRO $15 &bull; ULTRA $30)</h3>
+        <button id="btn-plan-close" type="button" class="close-btn">&#x2715;</button>
+      </div>
+      <div id="plan-user-summary" class="plan-user-summary">Loading account...</div>
+      <div class="plan-cards-grid">
+        <div class="plan-card" data-pcard="TRIAL_7D">
+          <div class="plan-card-top">
+            <span class="apc-badge free">FREE TRIAL 7 DAYS</span>
+            <strong class="plan-price">$0 <span>/ 7 ថ្ងៃ</span></strong>
+          </div>
+          <ul class="plan-feat-list">
+            <li>&#x2705; Live XAUUSD &amp; BTCUSD Signals (7 Days)</li>
+            <li>&#x2705; TradingView + MT5 Web Terminal</li>
+            <li>&#x274C; មិនមាន Heatmap ទេ (No Heatmap)</li>
+          </ul>
+          <button type="button" class="plan-act-btn" data-upplan="TRIAL_7D">Activate 7-Day Free Trial</button>
+        </div>
+
+        <div class="plan-card pro" data-pcard="PRO">
+          <div class="plan-card-top">
+            <span class="apc-badge pro">PRO TRADER</span>
+            <strong class="plan-price">$15 <span>/ ខែ</span></strong>
+          </div>
+          <ul class="plan-feat-list">
+            <li>&#x2705; Full 30-Day Signals + Scanner PRO</li>
+            <li>&#x2705; 31 Gold Math PRO + Telegram Alerts</li>
+            <li>&#x274C; មិនមាន Heatmap ទេ (No Heatmap)</li>
+          </ul>
+          <button type="button" class="plan-act-btn pro" data-upplan="PRO">Upgrade to PRO ($15/mo)</button>
+        </div>
+
+        <div class="plan-card ultra" data-pcard="ULTRA">
+          <div class="plan-card-top">
+            <span class="apc-badge ultra">ULTRA INSTITUTIONAL</span>
+            <strong class="plan-price">$30 <span>/ ខែ</span></strong>
+          </div>
+          <ul class="plan-feat-list">
+            <li>&#x2705; Everything in PRO ($15) Included</li>
+            <li>&#x1F525; All-in-One Heatmap Pro Suite (4 Palettes + Balloons + DOM)</li>
+            <li>&#x2705; ChatGPT &amp; ALL-AI + Smart Money Insider</li>
+          </ul>
+          <button type="button" class="plan-act-btn ultra" data-upplan="ULTRA">Upgrade to ULTRA ($30/mo)</button>
+        </div>
+      </div>
+      <div id="plan-admin-users" class="plan-admin-users hidden"></div>
+      <div class="modal-actions">
+        <button id="btn-plan-done" type="button" class="close-btn">CLOSE</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mobile Bottom Quick-Jump Bar (visible on Phone <= 720px) -->
+  <nav id="mobile-dock" class="mobile-dock" aria-label="Mobile Quick Navigation">
+    <button type="button" data-mjump="chart">&#x1F4C8; Chart</button>
+    <button type="button" data-mjump="forecast">&#x1F52E; 10m</button>
+    <button type="button" data-mjump="trade">&#x26A1; Signal</button>
+    <button type="button" data-mjump="mt5">&#x1F5A5; MT5 Web</button>
+    <button type="button" data-mjump="history">&#x1F4DC; History</button>
+  </nav>
+
+  <script src="app.js?v=20261219fastdxy"></script>
+</body>
+</html>

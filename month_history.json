@@ -1,0 +1,80 @@
+[
+  {
+    "id": "dec04-0935-usc25",
+    "time": "2026.12.04 09:35",
+    "symbol": "XAUUSD.R",
+    "side": "SELL",
+    "lots": 25.0,
+    "entry": 3760.82,
+    "close": 3755.46,
+    "pnl": 13400.0,
+    "unit": "USC",
+    "reason": "Big Sell Drop (Eq 23,460.82 USC)",
+    "source": "MT5_SCREENSHOT"
+  },
+  {
+    "id": "dec04-0924-uscbal",
+    "time": "2026.12.04 09:24",
+    "symbol": "XAUUSD.R",
+    "side": "SELL",
+    "lots": 0.0,
+    "entry": 0.0,
+    "close": 0.0,
+    "pnl": 2420.0,
+    "unit": "USC",
+    "reason": "Realized Balance Jump (13,295.82 -> 15,715.82 USC)",
+    "source": "MT5_SCREENSHOT"
+  },
+  {
+    "id": "dec03-0700-usd",
+    "time": "2026.12.03 07:00",
+    "symbol": "XAUUSD",
+    "side": "SELL",
+    "lots": 4.11,
+    "entry": 3736.15,
+    "close": 3735.23,
+    "pnl": 1039.19,
+    "unit": "USD",
+    "reason": "2x2.00 + 0.01 Cluster Sell (USD Acc)",
+    "source": "MT5_SCREENSHOT"
+  },
+  {
+    "id": "dec03-0408-usc",
+    "time": "2026.12.03 04:08",
+    "symbol": "XAUUSD.R",
+    "side": "SELL",
+    "lots": 1.2,
+    "entry": 3669.21,
+    "close": 3656.59,
+    "pnl": 2387.89,
+    "unit": "USC",
+    "reason": "Peak Pyramid Sell (+1,262 + 0.01s, Bal 7,190->9,345)",
+    "source": "MT5_SCREENSHOT"
+  },
+  {
+    "id": "dec02-1935-usd10",
+    "time": "2026.12.02 19:35",
+    "symbol": "XAUUSD",
+    "side": "BUY",
+    "lots": 10.0,
+    "entry": 3646.75,
+    "close": 3655.8,
+    "pnl": 9050.0,
+    "unit": "USD",
+    "reason": "M1 Trend Ride + SL Trail (3653.29)",
+    "source": "MT5_SCREENSHOT"
+  },
+  {
+    "id": "dec02-1459-uscbuy",
+    "time": "2026.12.02 14:59",
+    "symbol": "XAUUSD.R",
+    "side": "BUY",
+    "lots": 4.2,
+    "entry": 3629.42,
+    "close": 3643.4,
+    "pnl": 5486.0,
+    "unit": "USC",
+    "reason": "2x2.00 + 0.01 Spike Cluster (Bal->8,062.26 USC)",
+    "source": "MT5_SCREENSHOT"
+  }
+]

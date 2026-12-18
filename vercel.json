@@ -1,0 +1,21 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "version": 2,
+  "outputDirectory": "web",
+  "functions": {
+    "api/index.py": {
+      "maxDuration": 30,
+      "includeFiles": "{web/**,month_history.json}"
+    }
+  },
+  "rewrites": [
+    { "source": "/api/(.*)", "destination": "/api/index?__vpath=/api/$1" }
+  ],
+  "schedules": {
+    "tg-signal-24x7": {
+      "schedule": "*/15 * * * *",
+      "path": "/api/telegram/cron",
+      "requestMethod": "POST"
+    }
+  }
+}

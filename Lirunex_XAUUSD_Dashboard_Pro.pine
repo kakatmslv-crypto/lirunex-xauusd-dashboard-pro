@@ -1,0 +1,344 @@
+// This Pine Script® code is subject to the terms of the Mozilla Public License 2.0 at https://mozilla.org/MPL/2.0/
+// © Lirunex XAUUSD MT5 Trading Dashboard Pro (TradingView Companion)
+
+//@version=6
+indicator("Lirunex XAUUSD Trading Dashboard Pro", shorttitle="Lirunex XAUUSD Pro", overlay=true, max_labels_count=100, max_lines_count=50)
+
+// ============================================================================
+// 1. INPUT PARAMETERS
+// ============================================================================
+string GRP_RISK = "1. Risk Management & Lirunex Specs"
+float  inpCapital       = input.float(10000.0, "Account Balance / Capital ($)", minval=10.0, step=100.0, group=GRP_RISK)
+float  inpRiskPct       = input.float(0.50,    "Risk Per Trade (%)", minval=0.05, maxval=10.0, step=0.05, group=GRP_RISK)
+float  inpContractSize  = input.float(100.0,   "Broker Contract Size (oz per 1.00 lot)", minval=1.0, step=1.0, group=GRP_RISK)
+float  inpMinLot        = input.float(0.01,    "Broker Minimum Lot", minval=0.001, step=0.01, group=GRP_RISK)
+float  inpMaxLot        = input.float(100.0,   "Broker Maximum Lot", minval=0.01, step=1.0, group=GRP_RISK)
+float  inpLotStep       = input.float(0.01,    "Broker Lot Step", minval=0.001, step=0.01, group=GRP_RISK)
+string inpAtrTF         = input.timeframe("1", "ATR Stop Loss Timeframe (Base M1)", group=GRP_RISK)
+int    inpAtrLen        = input.int(14,        "ATR Period", minval=1, group=GRP_RISK)
+float  inpAtrMultSL     = input.float(1.50,    "Stop Loss Multiplier (x ATR)", minval=0.2, step=0.1, group=GRP_RISK)
+float  inpRiskReward    = input.float(2.00,    "Take Profit Risk/Reward (1:X)", minval=0.5, step=0.1, group=GRP_RISK)
+
+string GRP_TA = "2. Technical Analysis Settings"
+int    inpEmaFastLen    = input.int(20,   "Fast EMA Period", minval=2, group=GRP_TA)
+int    inpEmaMidLen     = input.int(50,   "Medium EMA Period", minval=5, group=GRP_TA)
+int    inpEmaSlowLen    = input.int(200,  "Slow Trend EMA Period", minval=20, group=GRP_TA)
+int    inpRsiLen        = input.int(14,   "RSI Period", minval=2, group=GRP_TA)
+float  inpRsiBullMin    = input.float(50.0, "RSI Bullish Min", minval=0.0, maxval=100.0, group=GRP_TA)
+float  inpRsiBullMax    = input.float(75.0, "RSI Bullish Max", minval=0.0, maxval=100.0, group=GRP_TA)
+float  inpRsiBearMax    = input.float(50.0, "RSI Bearish Max", minval=0.0, maxval=100.0, group=GRP_TA)
+float  inpRsiBearMin    = input.float(25.0, "RSI Bearish Min", minval=0.0, maxval=100.0, group=GRP_TA)
+int    inpMacdFast      = input.int(12,   "MACD Fast Length", minval=2, group=GRP_TA)
+int    inpMacdSlow      = input.int(26,   "MACD Slow Length", minval=5, group=GRP_TA)
+int    inpMacdSig       = input.int(9,    "MACD Signal Length", minval=2, group=GRP_TA)
+int    inpMinConfluence = input.int(4,    "Min Confirming Timeframes (of 6)", minval=1, maxval=6, group=GRP_TA)
+bool   inpRequireHTF    = input.bool(true,"Require H1 & H4 Trend Alignment", group=GRP_TA)
+
+string GRP_UI = "3. Chart & Dashboard Appearance"
+bool   inpShowEMAs      = input.bool(true, "Plot EMA 20 / 50 / 200 on Chart", group=GRP_UI)
+bool   inpShowSignals   = input.bool(true, "Plot BUY / SELL Signal Markers", group=GRP_UI)
+bool   inpShowSLTP      = input.bool(true, "Show Live ATR SL/TP Preview Lines", group=GRP_UI)
+string inpTablePos      = input.string("Top Right", "Dashboard Position", options=["Top Right", "Top Left", "Bottom Right", "Bottom Left"], group=GRP_UI)
+string inpTextSize      = input.string("Small", "Dashboard Text Size", options=["Tiny", "Small", "Normal"], group=GRP_UI)
+
+// ============================================================================
+// 2. THEME COLORS
+// ============================================================================
+color CLR_BG_PANEL   = color.rgb(17, 21, 30)
+color CLR_BG_HEADER  = color.rgb(25, 31, 44)
+color CLR_BG_ROW     = color.rgb(22, 28, 40)
+color CLR_BORDER     = color.rgb(46, 56, 76)
+color CLR_GOLD       = color.rgb(234, 179, 8)
+color CLR_TEXT       = color.rgb(236, 240, 245)
+color CLR_MUTED      = color.rgb(148, 163, 184)
+color CLR_GREEN      = color.rgb(34, 197, 94)
+color CLR_GREEN_BG   = color.rgb(20, 83, 45)
+color CLR_RED        = color.rgb(239, 68, 68)
+color CLR_RED_BG     = color.rgb(127, 29, 29)
+color CLR_AMBER      = color.rgb(245, 158, 11)
+color CLR_AMBER_BG   = color.rgb(120, 53, 15)
+color CLR_BLUE       = color.rgb(59, 130, 246)
+
+// ============================================================================
+// 3. CHART EMAS
+// ============================================================================
+float chartEmaFast = ta.ema(close, inpEmaFastLen)
+float chartEmaMid  = ta.ema(close, inpEmaMidLen)
+float chartEmaSlow = ta.ema(close, inpEmaSlowLen)
+
+plot(inpShowEMAs ? chartEmaFast : na, "EMA 20",  color=color.rgb(56, 189, 248), linewidth=1)
+plot(inpShowEMAs ? chartEmaMid  : na, "EMA 50",  color=color.rgb(245, 158, 11), linewidth=1)
+plot(inpShowEMAs ? chartEmaSlow : na, "EMA 200", color=color.rgb(234, 179, 8),  linewidth=2)
+
+// ============================================================================
+// 4. NON-REPAINTING MULTI-TIMEFRAME ENGINE (M5, M15, M30, H1, H4)
+// ============================================================================
+// Evaluates closed bar [1] of each requested timeframe so signals never repaint.
+f_tfSnapshot() =>
+    float ef  = ta.ema(close, inpEmaFastLen)
+    float em  = ta.ema(close, inpEmaMidLen)
+    float es  = ta.ema(close, inpEmaSlowLen)
+    float r   = ta.rsi(close, inpRsiLen)
+    [mLine, sLine, hist] = ta.macd(close, inpMacdFast, inpMacdSlow, inpMacdSig)
+    float a   = ta.atr(inpAtrLen)
+    [close[1], ef[1], em[1], es[1], r[1], mLine[1], sLine[1], hist[1], hist[2], a[1]]
+
+f_evalTF(string tfStr) =>
+    [c1, ef1, em1, es1, r1, mm1, ms1, mh1, mh2, a1] = request.security(
+         syminfo.tickerid, tfStr, f_tfSnapshot(),
+         gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_off)
+
+    bool ready = not na(c1) and not na(ef1) and not na(em1) and not na(es1) and not na(r1) and not na(mm1) and not na(ms1) and not na(mh1) and not na(mh2) and not na(a1) and a1 > 0.0
+
+    int trend = 0
+    if ready
+        if c1 > es1 and ef1 > em1 and em1 > es1
+            trend := 1
+        else if c1 < es1 and ef1 < em1 and em1 < es1
+            trend := -1
+
+    int macdState = 0
+    if ready
+        if mm1 > ms1 and (mh1 > 0.0 or mh1 > mh2)
+            macdState := 1
+        else if mm1 < ms1 and (mh1 < 0.0 or mh1 < mh2)
+            macdState := -1
+
+    int sig = 0
+    if ready
+        bool rsiBull = r1 >= inpRsiBullMin and r1 <= inpRsiBullMax
+        bool rsiBear = r1 <= inpRsiBearMax and r1 >= inpRsiBearMin
+        if trend == 1 and macdState == 1 and rsiBull
+            sig := 1
+        else if trend == -1 and macdState == -1 and rsiBear
+            sig := -1
+
+    [ready, trend, r1, macdState, sig, a1]
+
+[rdyM1,  trdM1,  rsiM1,  macdM1,  sigM1,  atrM1]  = f_evalTF("1")
+[rdyM5,  trdM5,  rsiM5,  macdM5,  sigM5,  atrM5]  = f_evalTF("5")
+[rdyM15, trdM15, rsiM15, macdM15, sigM15, atrM15] = f_evalTF("15")
+[rdyM30, trdM30, rsiM30, macdM30, sigM30, atrM30] = f_evalTF("30")
+[rdyH1,  trdH1,  rsiH1,  macdH1,  sigH1,  atrH1]  = f_evalTF("60")
+[rdyH4,  trdH4,  rsiH4,  macdH4,  sigH4,  atrH4]  = f_evalTF("240")
+
+// ATR for SL/TP risk calculation
+float atrSLSource = request.security(syminfo.tickerid, inpAtrTF, ta.atr(inpAtrLen)[1], gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_off)
+
+// Overall Trend (H1 & H4 carry 2x weight)
+int trendScore = trdM1 + trdM5 + trdM15 + trdM30 + (trdH1 * 2) + (trdH4 * 2)
+int overallTrend = trendScore >= 3 ? 1 : (trendScore <= -3 ? -1 : 0)
+
+// Overall Confluence Signal
+int bullCount = (sigM1 == 1 ? 1 : 0) + (sigM5 == 1 ? 1 : 0) + (sigM15 == 1 ? 1 : 0) + (sigM30 == 1 ? 1 : 0) + (sigH1 == 1 ? 1 : 0) + (sigH4 == 1 ? 1 : 0)
+int bearCount = (sigM1 == -1 ? 1 : 0) + (sigM5 == -1 ? 1 : 0) + (sigM15 == -1 ? 1 : 0) + (sigM30 == -1 ? 1 : 0) + (sigH1 == -1 ? 1 : 0) + (sigH4 == -1 ? 1 : 0)
+
+bool allReady  = rdyM1 and rdyM5 and rdyM15 and rdyM30 and rdyH1 and rdyH4
+bool htfBullOK = not inpRequireHTF or (trdH1 == 1 and trdH4 == 1)
+bool htfBearOK = not inpRequireHTF or (trdH1 == -1 and trdH4 == -1)
+
+int overallSignal = 0
+if allReady
+    if bullCount >= inpMinConfluence and htfBullOK and overallTrend == 1
+        overallSignal := 1
+    else if bearCount >= inpMinConfluence and htfBearOK and overallTrend == -1
+        overallSignal := -1
+
+bool newBuySignal  = barstate.isconfirmed and overallSignal == 1  and overallSignal[1] != 1
+bool newSellSignal = barstate.isconfirmed and overallSignal == -1 and overallSignal[1] != -1
+
+var int lastSignalTime = na
+if newBuySignal or newSellSignal
+    lastSignalTime := time
+
+// ============================================================================
+// 5. RISK MANAGEMENT & LOT CALCULATOR (MIRRORS LIRUNEX MT5 RULES)
+// ============================================================================
+float slDist      = not na(atrSLSource) and atrSLSource > 0.0 ? math.round(atrSLSource * inpAtrMultSL / syminfo.mintick) * syminfo.mintick : na
+float tpDist      = not na(slDist) ? math.round(slDist * inpRiskReward / syminfo.mintick) * syminfo.mintick : na
+float maxRiskUSD  = inpCapital * (inpRiskPct / 100.0)
+float lossPerLot  = not na(slDist) ? slDist * inpContractSize : na
+float rawLots     = not na(lossPerLot) and lossPerLot > 0.0 ? maxRiskUSD / lossPerLot : na
+
+bool  lotValid    = false
+float calcLots    = 0.0
+float actRiskUSD  = 0.0
+float actRiskPct  = 0.0
+string riskStatus = "Waiting for ATR data"
+
+if not na(rawLots)
+    if rawLots + 1e-9 < inpMinLot
+        float minLotRisk = (inpMinLot * lossPerLot / inpCapital) * 100.0
+        riskStatus := str.format("REJECTED: MinLot {0,number,0.00} = {1,number,0.00}% > {2,number,0.00}%", inpMinLot, minLotRisk, inpRiskPct)
+    else
+        float steps = math.floor((rawLots - inpMinLot + 1e-9) / inpLotStep)
+        calcLots   := math.min(inpMaxLot, inpMinLot + steps * inpLotStep)
+        actRiskUSD := calcLots * lossPerLot
+        actRiskPct := (actRiskUSD / inpCapital) * 100.0
+        if actRiskPct > inpRiskPct + 0.02
+            riskStatus := str.format("REJECTED: Risk {0,number,0.00}% > Limit", actRiskPct)
+        else
+            lotValid   := true
+            riskStatus := "READY (Execute Manually in Lirunex MT5)"
+
+// ============================================================================
+// 6. CHART SIGNAL MARKERS & LIVE SL/TP PREVIEW LINES
+// ============================================================================
+plotshape(inpShowSignals and newBuySignal,  title="BUY Signal",  style=shape.labelup,   location=location.belowbar, color=CLR_GREEN, textcolor=color.white, text="BUY",  size=size.small)
+plotshape(inpShowSignals and newSellSignal, title="SELL Signal", style=shape.labeldown, location=location.abovebar, color=CLR_RED,   textcolor=color.white, text="SELL", size=size.small)
+
+var line lineSL = na
+var line lineTP = na
+var label lblSL = na
+var label lblTP = na
+
+if barstate.islast and inpShowSLTP and not na(slDist) and not na(tpDist) and overallSignal != 0
+    float slPrice = overallSignal == 1 ? close - slDist : close + slDist
+    float tpPrice = overallSignal == 1 ? close + tpDist : close - tpDist
+
+    line.delete(lineSL)
+    line.delete(lineTP)
+    label.delete(lblSL)
+    label.delete(lblTP)
+
+    lineSL := line.new(bar_index - 10, slPrice, bar_index + 8, slPrice, color=CLR_RED,   style=line.style_dashed, width=1)
+    lineTP := line.new(bar_index - 10, tpPrice, bar_index + 8, tpPrice, color=CLR_GREEN, style=line.style_dashed, width=1)
+    lblSL  := label.new(bar_index + 8, slPrice, str.format("SL {0,number,#.##}", slPrice), style=label.style_label_left, color=CLR_RED_BG,   textcolor=color.white, size=size.tiny)
+    lblTP  := label.new(bar_index + 8, tpPrice, str.format("TP {0,number,#.##}", tpPrice), style=label.style_label_left, color=CLR_GREEN_BG, textcolor=color.white, size=size.tiny)
+else if barstate.islast and (not inpShowSLTP or overallSignal == 0)
+    line.delete(lineSL)
+    line.delete(lineTP)
+    label.delete(lblSL)
+    label.delete(lblTP)
+
+// ============================================================================
+// 7. TRADING SESSION HELPER (UTC / GMT)
+// ============================================================================
+f_sessionName() =>
+    int h = hour(timenow, "UTC")
+    bool sydney  = h >= 22 or h < 7
+    bool tokyo   = h >= 0  and h < 9
+    bool london  = h >= 8  and h < 17
+    bool newyork = h >= 13 and h < 22
+    string res = "OFF-HOURS"
+    if london and newyork
+        res := "LONDON / NY OVERLAP"
+    else if tokyo and london
+        res := "TOKYO / LONDON OVERLAP"
+    else if sydney and tokyo
+        res := "SYDNEY / TOKYO"
+    else if newyork
+        res := "NEW YORK"
+    else if london
+        res := "LONDON"
+    else if tokyo
+        res := "TOKYO"
+    else if sydney
+        res := "SYDNEY"
+    res
+
+// ============================================================================
+// 8. MODERN DARK DASHBOARD TABLE
+// ============================================================================
+string tblPos = inpTablePos == "Top Left" ? position.top_left : inpTablePos == "Bottom Right" ? position.bottom_right : inpTablePos == "Bottom Left" ? position.bottom_left : position.top_right
+string tblSz  = inpTextSize == "Tiny" ? size.tiny : inpTextSize == "Normal" ? size.normal : size.small
+
+f_trendText(int t) => t == 1 ? "BULL" : (t == -1 ? "BEAR" : "FLAT")
+f_trendClr(int t)  => t == 1 ? CLR_GREEN : (t == -1 ? CLR_RED : CLR_MUTED)
+f_sigText(int s)   => s == 1 ? "BUY" : (s == -1 ? "SELL" : "WAIT")
+f_sigClr(int s)    => s == 1 ? CLR_GREEN : (s == -1 ? CLR_RED : CLR_AMBER)
+f_sigBg(int s)     => s == 1 ? CLR_GREEN_BG : (s == -1 ? CLR_RED_BG : CLR_AMBER_BG)
+
+var table dash = table.new(tblPos, 5, 14, bgcolor=CLR_BG_PANEL, border_color=CLR_BORDER, border_width=1, frame_color=CLR_GOLD, frame_width=1)
+var bool  dashMerged = false
+
+f_drawTFRow(int row, string lbl, bool rdy, int trd, float rsiVal, int macdSt, int sig, string txtSz) =>
+    table.cell(dash, 0, row, lbl, text_color=CLR_TEXT, text_size=txtSz, bgcolor=CLR_BG_ROW, text_halign=text.align_left)
+    if not rdy
+        table.cell(dash, 1, row, "LOAD", text_color=CLR_MUTED, text_size=txtSz, bgcolor=CLR_BG_ROW)
+        table.cell(dash, 2, row, "--.-", text_color=CLR_MUTED, text_size=txtSz, bgcolor=CLR_BG_ROW)
+        table.cell(dash, 3, row, "LOAD", text_color=CLR_MUTED, text_size=txtSz, bgcolor=CLR_BG_ROW)
+        table.cell(dash, 4, row, "WAIT", text_color=CLR_AMBER, text_size=txtSz, bgcolor=CLR_AMBER_BG)
+    else
+        color rClr = (rsiVal > inpRsiBullMax or rsiVal < inpRsiBearMin) ? CLR_AMBER : CLR_TEXT
+        table.cell(dash, 1, row, f_trendText(trd), text_color=f_trendClr(trd), text_size=txtSz, bgcolor=CLR_BG_ROW)
+        table.cell(dash, 2, row, str.format("{0,number,0.0}", rsiVal), text_color=rClr, text_size=txtSz, bgcolor=CLR_BG_ROW)
+        table.cell(dash, 3, row, f_trendText(macdSt), text_color=f_trendClr(macdSt), text_size=txtSz, bgcolor=CLR_BG_ROW)
+        table.cell(dash, 4, row, f_sigText(sig), text_color=f_sigClr(sig), text_size=txtSz, bgcolor=f_sigBg(sig))
+
+if barstate.islast
+    string sz = tblSz
+
+    if not dashMerged
+        table.merge_cells(dash, 0, 0, 4, 0)
+        table.merge_cells(dash, 0, 1, 1, 1)
+        table.merge_cells(dash, 2, 1, 4, 1)
+        table.merge_cells(dash, 0, 9, 2, 9)
+        table.merge_cells(dash, 3, 9, 4, 9)
+        table.merge_cells(dash, 0, 10, 2, 10)
+        table.merge_cells(dash, 3, 10, 4, 10)
+        table.merge_cells(dash, 0, 11, 4, 11)
+        table.merge_cells(dash, 0, 12, 4, 12)
+        table.merge_cells(dash, 0, 13, 4, 13)
+        dashMerged := true
+
+    // Row 0: Header
+    table.cell(dash, 0, 0, "LIRUNEX XAUUSD PRO  |  TRADINGVIEW", text_color=CLR_GOLD, text_size=sz, bgcolor=CLR_BG_HEADER, text_halign=text.align_left)
+
+    // Row 1: Symbol, Price, Session
+    table.cell(dash, 0, 1, str.format("{0}: {1,number,#.##}", syminfo.ticker, close), text_color=CLR_TEXT, text_size=sz, bgcolor=CLR_BG_PANEL, text_halign=text.align_left)
+    table.cell(dash, 2, 1, "Session: " + f_sessionName(), text_color=CLR_BLUE, text_size=sz, bgcolor=CLR_BG_PANEL, text_halign=text.align_right)
+
+    // Row 2: MTF Matrix Header
+    table.cell(dash, 0, 2, "TF",     text_color=CLR_MUTED, text_size=sz, bgcolor=CLR_BG_HEADER)
+    table.cell(dash, 1, 2, "EMA",    text_color=CLR_MUTED, text_size=sz, bgcolor=CLR_BG_HEADER)
+    table.cell(dash, 2, 2, "RSI14",  text_color=CLR_MUTED, text_size=sz, bgcolor=CLR_BG_HEADER)
+    table.cell(dash, 3, 2, "MACD",   text_color=CLR_MUTED, text_size=sz, bgcolor=CLR_BG_HEADER)
+    table.cell(dash, 4, 2, "SIGNAL", text_color=CLR_MUTED, text_size=sz, bgcolor=CLR_BG_HEADER)
+
+    // Rows 3..8: M1..H4
+    f_drawTFRow(3, "M1",  rdyM1,  trdM1,  rsiM1,  macdM1,  sigM1,  sz)
+    f_drawTFRow(4, "M5",  rdyM5,  trdM5,  rsiM5,  macdM5,  sigM5,  sz)
+    f_drawTFRow(5, "M15", rdyM15, trdM15, rsiM15, macdM15, sigM15, sz)
+    f_drawTFRow(6, "M30", rdyM30, trdM30, rsiM30, macdM30, sigM30, sz)
+    f_drawTFRow(7, "H1",  rdyH1,  trdH1,  rsiH1,  macdH1,  sigH1,  sz)
+    f_drawTFRow(8, "H4",  rdyH4,  trdH4,  rsiH4,  macdH4,  sigH4,  sz)
+
+    // Row 9: Overall Trend & Signal
+    string oTrendStr = overallTrend == 1 ? "BULLISH" : (overallTrend == -1 ? "BEARISH" : "RANGING")
+    string oSigStr   = overallSignal == 1 ? str.format("BUY ({0}/6)", bullCount) : (overallSignal == -1 ? str.format("SELL ({0}/6)", bearCount) : str.format("WAIT (B:{0} S:{1})", bullCount, bearCount))
+    table.cell(dash, 0, 9, "Trend: " + oTrendStr, text_color=f_trendClr(overallTrend), text_size=sz, bgcolor=CLR_BG_HEADER, text_halign=text.align_left)
+    table.cell(dash, 3, 9, "Signal: " + oSigStr, text_color=f_sigClr(overallSignal), text_size=sz, bgcolor=f_sigBg(overallSignal), text_halign=text.align_right)
+
+    // Row 10: Last Signal Time & ATR
+    string lastSigTxt = not na(lastSignalTime) ? str.format_time(lastSignalTime, "yyyy.MM.dd HH:mm", "UTC") + " UTC" : "None yet"
+    table.cell(dash, 0, 10, "Last Sig: " + lastSigTxt, text_color=CLR_MUTED, text_size=sz, bgcolor=CLR_BG_PANEL, text_halign=text.align_left)
+    table.cell(dash, 3, 10, not na(atrSLSource) ? str.format("ATR({0}): ${1,number,0.00}", inpAtrTF, atrSLSource) : "ATR: ---", text_color=CLR_TEXT, text_size=sz, bgcolor=CLR_BG_PANEL, text_halign=text.align_right)
+
+    // Row 11: Lot & Risk Summary
+    string lotTxt = lotValid ? str.format("Lot: {0,number,0.00} | Risk: {1,number,0.00}% (${2,number,0.00})", calcLots, actRiskPct, actRiskUSD) : str.format("Target Risk: {0,number,0.00}% | RR 1:{1,number,0.0}", inpRiskPct, inpRiskReward)
+    table.cell(dash, 0, 11, lotTxt, text_color=CLR_TEXT, text_size=sz, bgcolor=CLR_BG_ROW, text_halign=text.align_left)
+
+    // Row 12: SL / TP Distances
+    string sltpTxt = not na(slDist) ? str.format("SL: ${0,number,0.00} ({1,number,0.0}x ATR) | TP: ${2,number,0.00} (1:{3,number,0.0})", slDist, inpAtrMultSL, tpDist, inpRiskReward) : "SL/TP: Waiting for ATR"
+    table.cell(dash, 0, 12, sltpTxt, text_color=CLR_MUTED, text_size=sz, bgcolor=CLR_BG_ROW, text_halign=text.align_left)
+
+    // Row 13: Status / Rejection Reason
+    table.cell(dash, 0, 13, riskStatus, text_color=lotValid ? CLR_GREEN : CLR_RED, text_size=sz, bgcolor=CLR_BG_HEADER, text_halign=text.align_left)
+
+// ============================================================================
+// 9. TRADINGVIEW ALERTS (WEBHOOK / TELEGRAM / PUSH READY)
+// ============================================================================
+alertcondition(newBuySignal,  title="Lirunex XAUUSD BUY Signal",  message="LIRUNEX {{ticker}} BUY SIGNAL confirmed on {{interval}} @ {{close}}")
+alertcondition(newSellSignal, title="Lirunex XAUUSD SELL Signal", message="LIRUNEX {{ticker}} SELL SIGNAL confirmed on {{interval}} @ {{close}}")
+alertcondition(newBuySignal or newSellSignal, title="Lirunex XAUUSD Any Signal", message="LIRUNEX {{ticker}} SIGNAL confirmed on {{interval}} @ {{close}}")
+
+if (newBuySignal or newSellSignal) and not na(slDist) and not na(tpDist)
+    string dirStr = newBuySignal ? "BUY" : "SELL"
+    int    cCount = newBuySignal ? bullCount : bearCount
+    string lotStr = lotValid ? str.format("{0,number,0.00}", calcLots) : "REJECTED"
+    float  slP    = newBuySignal ? close - slDist : close + slDist
+    float  tpP    = newBuySignal ? close + tpDist : close - tpDist
+    string msg    = str.format("LIRUNEX {0} {1} SIGNAL ({2}/6 TFs)\nPrice: {3,number,#.##}\nEst Lot: {4}\nSL: {5,number,#.##} | TP: {6,number,#.##}\nManual confirmation required in MT5.",
+                               syminfo.ticker, dirStr, cCount, close, lotStr, slP, tpP)
+    alert(msg, alert.freq_once_per_bar_close)

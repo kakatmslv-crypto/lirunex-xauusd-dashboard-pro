@@ -1,0 +1,23 @@
+# Secrets & local runtime configs (NEVER push tokens to GitHub)
+lirunex_telegram.cfg
+.auth_config.json
+.ai_keys.json
+.users_db.json
+.active_sessions.json
+*.secret
+*.cfg
+!lirunex_telegram.cfg.example
+
+# Logs & Python cache
+*.log
+*.lock
+.watchdog_24x7.lock
+__pycache__/
+*.pyc
+*.pyo
+web/.usd_calendar_cache.json
+web/.tv_calendar_cache.json
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store

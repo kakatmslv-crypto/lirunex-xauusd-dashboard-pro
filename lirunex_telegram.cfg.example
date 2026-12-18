@@ -1,0 +1,8 @@
+# Lirunex XAUUSD MT5 Trading Dashboard Pro - Secure Telegram Configuration
+# 1. Copy this file to: <MT5 Data Folder>\MQL5\Files\lirunex_telegram.cfg
+#    (or <Common Data Folder>\Files\lirunex_telegram.cfg if InpTelegramCommonDir=true)
+# 2. Replace the placeholder values below with your real Telegram Bot Token and Chat ID.
+# 3. Never commit or share lirunex_telegram.cfg or embed tokens inside .mq5 / .set files.
+
+BOT_TOKEN=YOUR_TELEGRAM_BOT_TOKEN_HERE
+CHAT_ID=YOUR_TELEGRAM_CHAT_ID_HERE
