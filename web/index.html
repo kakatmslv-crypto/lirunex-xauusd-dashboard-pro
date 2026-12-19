@@ -17,7 +17,7 @@
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:image" content="https://lirunex-xauusd-dashboard-pro-kyci.vercel.app/assets/brand_banner.jpg" />
   <title>Lirunex XAUUSD Web Trading Dashboard Pro</title>
-  <link rel="stylesheet" href="styles.css?v=20261219responsive" />
+  <link rel="stylesheet" href="styles.css?v=20261219tickhm" />
 </head>
 <body>
   <!-- Security Login & Membership Gate (7-Day Free Trial, PRO $15, ULTRA $30 • Google & Telegram) -->
@@ -401,6 +401,7 @@
               <button id="btn-hm1-tall" type="button" class="tv-reset-btn" title="Expand / Normal Heatmap Height">&#x26F6; ពង្រីក</button>
               <button id="btn-hm1-pal" type="button" class="tv-reset-btn active" title="Cycle Viridis / Plasma / Bookmap / Inferno">&#x1F3A8; Viridis</button>
               <button id="btn-hm1-bub" type="button" class="tv-reset-btn active" title="Toggle Bookmap Volume Balloons">&#x1F388; បាឡុង: ON</button>
+              <button id="btn-hm1-tick" type="button" class="tv-reset-btn active" title="បើក/បិទ Tick Heatmap Setup Live">&#x26A1; Tick Setup: ON</button>
               <button id="btn-hm1-refresh" type="button" class="tv-reset-btn" title="Refresh Live Heatmap">&#x21bb; Refresh</button>
               <button id="btn-hm1-orig" type="button" class="tv-reset-btn" title="ភ្ជាប់ផ្ទាល់ជាមួយ Heatmap Original (CoinAnk Live)">&#x1F310; Original Live</button>
               <a id="btn-hm1-orig-ext" href="https://coinank.com/liqHeatMap/Binance/XAUUSDT" target="_blank" rel="noopener" class="tv-reset-btn" style="text-decoration:none;" title="បើក CoinAnk Original ក្នុង Tab ថ្មី">&#x2197; CoinAnk</a>
@@ -1283,6 +1284,7 @@
                   <button id="btn-liq-zout" type="button" class="close-btn" title="Zoom Out (-)">&minus;</button>
                   <button id="btn-liq-zreset" type="button" class="close-btn" title="Reset 1:1">1:1</button>
                   <button id="btn-liq-bub-tog" type="button" class="close-btn text-green">&#x1F388; Balloons: ON</button>
+                  <button id="btn-liq-tick-tog" type="button" class="close-btn text-cyan">&#x26A1; Tick Setup: ON</button>
                   <button id="btn-liq-refresh" type="button" class="close-btn text-cyan">&#x21bb; Refresh</button>
                   <button id="btn-liq-orig-toggle" type="button" class="close-btn text-amber" title="ភ្ជាប់ផ្ទាល់ជាមួយ CoinAnk Original Heatmap">&#x1F310; Original Live</button>
                   <a id="btn-liq-orig-ext" href="https://coinank.com/liqHeatMap/Binance/XAUUSDT" target="_blank" rel="noopener" class="close-btn text-cyan" style="text-decoration:none;" title="បើក CoinAnk Original">&#x2197; CoinAnk</a>
@@ -1329,6 +1331,7 @@
                   <div style="background:#0b1120;border:1px solid rgba(16,185,129,0.28);border-radius:6px;padding:5px 8px;"><span class="k">TP1 (Magnet):</span> <strong id="hm-ai-tp1" class="text-green">---</strong></div>
                   <div style="background:#0b1120;border:1px solid rgba(56,189,248,0.28);border-radius:6px;padding:5px 8px;"><span class="k">TP2:</span> <strong id="hm-ai-tp2" class="text-cyan">---</strong></div>
                   <div style="background:#0b1120;border:1px solid rgba(250,204,21,0.28);border-radius:6px;padding:5px 8px;grid-column:span 2;"><span class="k">&#x1F575;&#xFE0F; Trap / Sweep:</span> <strong id="hm-ai-trap" class="text-amber">---</strong></div>
+                  <div style="background:#0b1120;border:1px solid rgba(56,189,248,0.35);border-radius:6px;padding:5px 8px;grid-column:span 2;"><span class="k">&#x26A1; Tick Heatmap Setup:</span> <strong id="hm-tick-setup-row" class="text-cyan">---</strong></div>
                 </div>
               </div>
 
@@ -1927,6 +1930,6 @@
     <button type="button" data-mjump="history">&#x1F4DC; History</button>
   </nav>
 
-  <script src="app.js?v=20261219responsive"></script>
+  <script src="app.js?v=20261219tickhm"></script>
 </body>
 </html>
