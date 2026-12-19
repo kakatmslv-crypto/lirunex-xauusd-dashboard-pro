@@ -17,7 +17,7 @@
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:image" content="https://lirunex-xauusd-dashboard-pro-kyci.vercel.app/assets/brand_banner.jpg" />
   <title>Lirunex XAUUSD Web Trading Dashboard Pro</title>
-  <link rel="stylesheet" href="styles.css?v=20261219hmai" />
+  <link rel="stylesheet" href="styles.css?v=20261219tvhm" />
 </head>
 <body>
   <!-- Security Login & Membership Gate (7-Day Free Trial, PRO $15, ULTRA $30 • Google & Telegram) -->
@@ -335,9 +335,11 @@
               <button id="btn-tv-copy-pine" type="button" class="tv-reset-btn" title="Copy TradingView Pine Script v5 Overlay + Heatmap">&#x1F4DC; Pine v5</button>
               <button id="btn-tv-toolbar-tog" type="button" class="tv-reset-btn" title="Show/Hide TradingView Drawing Toolbar">&#x1F527; Tools</button>
               <a id="lnk-tv-external" href="https://www.tradingview.com/chart/?symbol=OANDA%3AXAUUSD" target="_blank" rel="noopener noreferrer" class="tv-reset-btn" style="text-decoration:none;" title="Open TradingView Full Copy in New Tab">&#x2197; Open TV</a>
+              <button id="btn-tv-hm-overlay" type="button" class="tv-reset-btn active" title="បើក/បិទ Heatmap លើ TradingView">&#x1F525; Heatmap TV: ON</button>
               <button id="btn-tv-reset" class="tv-reset-btn hidden" title="Switch TradingView back to XAUUSD">Reset XAUUSD</button>
             </div>
             <div id="tv-container" class="tv-container"></div>
+            <canvas id="tv-heatmap-overlay" style="position:absolute;top:30px;left:0;width:100%;height:calc(100% - 30px);pointer-events:none;z-index:6;"></canvas>
             <div id="tv-heatmap-dock" class="tv-heatmap-dock">
               <div class="tv-hm-hdr">
                 <span>&#x1F525; HEATMAP អ្នកទិញ &amp; លក់</span>
@@ -1908,6 +1910,6 @@
     <button type="button" data-mjump="history">&#x1F4DC; History</button>
   </nav>
 
-  <script src="app.js?v=20261219hmai"></script>
+  <script src="app.js?v=20261219tvhm"></script>
 </body>
 </html>
