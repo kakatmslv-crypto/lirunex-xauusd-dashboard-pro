@@ -4647,6 +4647,21 @@
     };
   }
 
+  function calcHeatmapBuySellStats(d) {
+    const of = state.market?.analysis?.orderFlow || {};
+    const ofBuy = Number(of.buyPressurePct);
+    const longM = Math.max(0.1, Number(d?.totalLongLiqM || 0));
+    const shortM = Math.max(0.1, Number(d?.totalShortLiqM || 0));
+    const liqBuyPct = (longM / (longM + shortM)) * 100;
+    const rawBuy = Number.isFinite(ofBuy) && ofBuy > 0 ? (ofBuy * 0.62 + liqBuyPct * 0.38) : liqBuyPct;
+    const buyPct = Math.max(5, Math.min(95, Math.round(rawBuy)));
+    const sellPct = 100 - buyPct;
+    const verdictKm = buyPct >= 56
+      ? "🟢 អ្នកទិញច្រើនជាង (BUYERS DOMINATE)"
+      : (sellPct >= 56 ? "🔴 អ្នកលក់ច្រើនជាង (SELLERS DOMINATE)" : "⚖️ ស្មើគ្នា (BALANCED)");
+    return { buyPct, sellPct, buyUsdM: longM, sellUsdM: shortM, verdictKm };
+  }
+
   function renderLiqInlineMini(d) {
     const miniCanvas = document.getElementById("liq-mini-canvas");
     if (!miniCanvas || !d || !Array.isArray(d.rows) || !Array.isArray(d.candles)) return;
@@ -4657,9 +4672,14 @@
     if (sumEl) {
       const s0 = (d.topShortLiq || [])[0];
       const l0 = (d.topLongLiq || [])[0];
+      const bs = calcHeatmapBuySellStats(d);
       sumEl.innerHTML =
-        `<div class="text-red">🔴 Short Liq (លើ): ${s0 ? `<strong>$${Number(s0.price).toFixed(2)}</strong> (${s0.heatPct}% • ~$${Number(s0.estLiqUsdM).toFixed(1)}M)` : "---"}</div>` +
-        `<div class="text-green">🟢 Long Liq (ក្រោម): ${l0 ? `<strong>$${Number(l0.price).toFixed(2)}</strong> (${l0.heatPct}% • ~$${Number(l0.estLiqUsdM).toFixed(1)}M)` : "---"}</div>`;
+        `<div style="font-weight:700;margin-bottom:2px;">` +
+          `<span class="text-green">🟢 អ្នកទិញ ${bs.buyPct}%</span> • ` +
+          `<span class="text-red">🔴 អ្នកលក់ ${bs.sellPct}%</span>` +
+        `</div>` +
+        `<div class="text-red">🔴 អ្នកលក់ (លើ): ${s0 ? `<strong>$${Number(s0.price).toFixed(2)}</strong> (~$${Number(s0.estLiqUsdM).toFixed(1)}M)` : "---"}</div>` +
+        `<div class="text-green">🟢 អ្នកទិញ (ក្រោម): ${l0 ? `<strong>$${Number(l0.price).toFixed(2)}</strong> (~$${Number(l0.estLiqUsdM).toFixed(1)}M)` : "---"}</div>`;
     }
   }
 
@@ -4844,9 +4864,18 @@
             bctx.beginPath();
             bctx.arc(cx, cy, rSize, 0, Math.PI * 2);
             bctx.fill();
-            bctx.strokeStyle = isBuyB ? "rgba(52, 211, 153, 0.88)" : "rgba(251, 113, 133, 0.88)";
-            bctx.lineWidth = 1.0;
+            bctx.strokeStyle = isBuyB ? "rgba(52, 211, 153, 0.92)" : "rgba(251, 113, 133, 0.92)";
+            bctx.lineWidth = 1.1;
             bctx.stroke();
+            if (!isMini && rSize >= 6.5) {
+              bctx.fillStyle = isBuyB ? "#a7f3d0" : "#fecdd3";
+              bctx.font = "bold 8px Consolas, monospace";
+              bctx.textAlign = "center";
+              bctx.textBaseline = "middle";
+              bctx.fillText(isBuyB ? "B" : "S", cx, cy);
+              bctx.textAlign = "left";
+              bctx.textBaseline = "alphabetic";
+            }
           }
         }
       }
@@ -4884,8 +4913,16 @@
         const inten = Number(r.intensity || 0);
         if (inten < 0.08) continue;
         const bw = Math.max(2, inten * histMaxW);
-        bctx.fillStyle = r.side === "SHORT_LIQ" ? "rgba(245, 158, 11, 0.72)" : "rgba(56, 189, 248, 0.72)";
+        const isSellSide = Number(r.mid) > curPrice;
+        bctx.fillStyle = isSellSide ? "rgba(239, 68, 68, 0.82)" : "rgba(16, 185, 129, 0.82)";
         bctx.fillRect(histX, yTop + 0.5, bw, Math.max(1.5, yBot - yTop - 0.5));
+      }
+      if (!isMini) {
+        bctx.fillStyle = "#fca5a5";
+        bctx.font = "bold 8.5px Consolas, monospace";
+        bctx.fillText("SELL", histX + 2, padT + 9);
+        bctx.fillStyle = "#6ee7b7";
+        bctx.fillText("BUY", histX + 2, padT + plotH - 3);
       }
 
       const markTarget = (clObj, color, prefix) => {
@@ -4894,8 +4931,8 @@
         if (yy < padT + 8 || yy > H - padB - 8) return;
         bctx.setLineDash([2, 4]);
         bctx.strokeStyle = color;
-        bctx.globalAlpha = 0.7;
-        bctx.lineWidth = 1;
+        bctx.globalAlpha = 0.78;
+        bctx.lineWidth = 1.1;
         bctx.beginPath();
         bctx.moveTo(padL, yy);
         bctx.lineTo(padL + plotW, yy);
@@ -4905,15 +4942,15 @@
         if (!isMini) {
           const lbl = `${prefix} ${Number(clObj.price).toFixed(2)} ($${Number(clObj.estLiqUsdM).toFixed(1)}M)`;
           const tw = bctx.measureText(lbl).width + 10;
-          bctx.fillStyle = "rgba(7, 10, 20, 0.78)";
-          bctx.fillRect(padL + plotW - tw - 6, yy - 13, tw, 13);
+          bctx.fillStyle = "rgba(7, 10, 20, 0.86)";
+          bctx.fillRect(padL + plotW - tw - 6, yy - 14, tw, 14);
           bctx.fillStyle = color;
-          bctx.font = "9.5px Consolas, monospace";
+          bctx.font = "bold 9.5px Consolas, monospace";
           bctx.fillText(lbl, padL + plotW - tw - 1, yy - 3);
         }
       };
-      markTarget((d.topShortLiq || [])[0], "#fbbf24", "SHORT LIQ");
-      markTarget((d.topLongLiq || [])[0], "#38bdf8", "LONG LIQ");
+      markTarget((d.topShortLiq || [])[0], "#f87171", "🔴 អ្នកលក់ SELLERS");
+      markTarget((d.topLongLiq || [])[0], "#34d399", "🟢 អ្នកទិញ BUYERS");
 
       canvas._hmBaseKey = cacheKey;
       ctx.drawImage(baseCvs, 0, 0, W, H);
@@ -4962,6 +4999,31 @@
       ctx.fillStyle = "#ffffff";
       ctx.font = isMini ? "bold 9px Consolas, monospace" : "bold 10px Consolas, monospace";
       ctx.fillText(curPrice.toFixed(2), W - padR + (isMini ? 12 : 45), yCur + 3);
+
+      // Clear Real-Time BUY vs SELL Pressure HUD on Heatmap
+      if (!isMini) {
+        const bs = calcHeatmapBuySellStats(d);
+        const hudX = padL + 8, hudY = padT + 6, hudW = Math.min(350, plotW - 16), hudH = 38;
+        ctx.fillStyle = "rgba(7, 11, 22, 0.88)";
+        ctx.fillRect(hudX, hudY, hudW, hudH);
+        ctx.strokeStyle = bs.buyPct >= 56 ? "rgba(16, 185, 129, 0.65)" : (bs.sellPct >= 56 ? "rgba(239, 68, 68, 0.65)" : "rgba(148, 163, 184, 0.4)");
+        ctx.lineWidth = 1;
+        ctx.strokeRect(hudX, hudY, hudW, hudH);
+        ctx.font = "bold 10px Consolas, sans-serif";
+        ctx.fillStyle = "#34d399";
+        ctx.fillText(`🟢 BUY: ${bs.buyPct}% ($${bs.buyUsdM.toFixed(1)}M)`, hudX + 8, hudY + 13);
+        ctx.fillStyle = "#f87171";
+        ctx.fillText(`🔴 SELL: ${bs.sellPct}% ($${bs.sellUsdM.toFixed(1)}M)`, hudX + 148, hudY + 13);
+        ctx.font = "bold 9.5px Consolas, sans-serif";
+        ctx.fillStyle = "#fde68a";
+        ctx.fillText(bs.verdictKm, hudX + 8, hudY + 26);
+        const barW = hudW - 16, barY = hudY + 31;
+        const buyW = Math.round((barW * bs.buyPct) / 100);
+        ctx.fillStyle = "#10b981";
+        ctx.fillRect(hudX + 8, barY, buyW, 4);
+        ctx.fillStyle = "#ef4444";
+        ctx.fillRect(hudX + 8 + buyW, barY, barW - buyW, 4);
+      }
     }
 
     // Hover Crosshair + Real Price/Time Axis Readout Pills (Bookmap / TradingView style)
@@ -5008,11 +5070,14 @@
     if (bar) {
       const s0 = (d.topShortLiq || [])[0];
       const l0 = (d.topLongLiq || [])[0];
+      const bs = calcHeatmapBuySellStats(d);
       bar.innerHTML =
-        `<span class="text-red">🔴 SHORT LIQ (លើ): ${s0 ? `$${Number(s0.price).toFixed(2)} (${s0.heatPct}% • ~$${Number(s0.estLiqUsdM).toFixed(1)}M)` : "---"}</span>` +
+        `<span class="text-green" style="font-weight:800;">🟢 អ្នកទិញ BUY: ${bs.buyPct}% ($${bs.buyUsdM.toFixed(1)}M)</span>` +
+        `<span class="text-red" style="font-weight:800;">🔴 អ្នកលក់ SELL: ${bs.sellPct}% ($${bs.sellUsdM.toFixed(1)}M)</span>` +
+        `<span class="text-gold" style="font-weight:700;">${bs.verdictKm}</span>` +
+        `<span class="text-red">🔴 Sell Wall: ${s0 ? `$${Number(s0.price).toFixed(2)} ($${Number(s0.estLiqUsdM).toFixed(1)}M)` : "---"}</span>` +
         `<span class="text-cyan">⚡ ${escapeHtml(d.symbol || "XAUUSD")} [${escapeHtml(d.tf || state.activeTF)}] $${Number(d.price || 0).toFixed(2)}</span>` +
-        `<span class="text-green">🟢 LONG LIQ (ក្រោម): ${l0 ? `$${Number(l0.price).toFixed(2)} (${l0.heatPct}% • ~$${Number(l0.estLiqUsdM).toFixed(1)}M)` : "---"}</span>` +
-        `<span class="text-gold">${escapeHtml(d.magnetVerdictKm || "")}</span>`;
+        `<span class="text-green">🟢 Buy Wall: ${l0 ? `$${Number(l0.price).toFixed(2)} ($${Number(l0.estLiqUsdM).toFixed(1)}M)` : "---"}</span>`;
     }
   }
 
