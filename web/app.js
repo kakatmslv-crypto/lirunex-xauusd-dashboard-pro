@@ -20,7 +20,8 @@
     tvLastKey: null,
     tvSymbol: (() => {
       try {
-        return localStorage.getItem("lirunex_active_sym") === "BTCUSD" ? "BINANCE:BTCUSDT" : "OANDA:XAUUSD";
+        const s = localStorage.getItem("lirunex_active_sym");
+        return s === "BTCUSD" ? "BINANCE:BTCUSDT" : (s === "ETHUSD" ? "BINANCE:ETHUSDT" : "OANDA:XAUUSD");
       } catch (_) {
         return "OANDA:XAUUSD";
       }
@@ -3050,7 +3051,8 @@
   }
 
   function switchTerminalSymbol(sym, tvSymOverride = null) {
-    const clean = String(sym || "XAUUSD").toUpperCase() === "BTCUSD" ? "BTCUSD" : "XAUUSD";
+    const uSym = String(sym || "XAUUSD").toUpperCase();
+    const clean = uSym === "BTCUSD" ? "BTCUSD" : (uSym === "ETHUSD" ? "ETHUSD" : "XAUUSD");
     state.activeSymbol = clean;
     state.lastSignal = "WAIT";
     state.hoverIdx = null;
@@ -3066,13 +3068,15 @@
     document.querySelectorAll("#symbol-switch-group .seg-btn").forEach((b) => {
       b.classList.toggle("active", (b.dataset.sym || "XAUUSD") === clean);
     });
-    const tvTarget = tvSymOverride || (clean === "BTCUSD" ? "BINANCE:BTCUSDT" : "OANDA:XAUUSD");
+    const tvTarget = tvSymOverride || (clean === "BTCUSD" ? "BINANCE:BTCUSDT" : (clean === "ETHUSD" ? "BINANCE:ETHUSDT" : "OANDA:XAUUSD"));
     state.tvSymbol = tvTarget;
     if (els.tvPaneLabel) {
-      els.tvPaneLabel.textContent = clean === "BTCUSD" ? "TRADINGVIEW LIVE BTCUSD (CRYPTO PRO)" : "TRADINGVIEW LIVE XAUUSD (MARKET PREVIEW)";
+      els.tvPaneLabel.textContent = clean === "BTCUSD"
+        ? "TRADINGVIEW LIVE BTCUSD (CRYPTO PRO)"
+        : (clean === "ETHUSD" ? "TRADINGVIEW LIVE ETHUSD (CRYPTO PRO)" : "TRADINGVIEW LIVE XAUUSD (MARKET PREVIEW)");
     }
     if (els.btnTvReset) {
-      els.btnTvReset.classList.toggle("hidden", tvTarget === "OANDA:XAUUSD" || tvTarget === "BINANCE:BTCUSDT");
+      els.btnTvReset.classList.toggle("hidden", tvTarget === "OANDA:XAUUSD" || tvTarget === "BINANCE:BTCUSDT" || tvTarget === "BINANCE:ETHUSDT");
     }
     if (state.chartMode !== "canvas") {
       loadTradingViewWidget(state.activeTF);
@@ -5877,7 +5881,7 @@
   document.getElementById("btn-hm1-full")?.addEventListener("click", openLiqMapStudio);
   function getCoinAnkOriginalUrl() {
     const sym = (state.liqSymbol || state.activeSymbol || "XAUUSD").toUpperCase();
-    const pair = sym === "BTCUSD" ? "BTCUSDT" : "XAUUSDT";
+    const pair = sym === "BTCUSD" ? "BTCUSDT" : (sym === "ETHUSD" ? "ETHUSDT" : "XAUUSDT");
     return `https://coinank.com/liqHeatMap/Binance/${pair}`;
   }
   function openBtcOriginalHeatmapNow() {
