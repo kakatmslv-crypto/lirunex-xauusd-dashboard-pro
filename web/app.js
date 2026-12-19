@@ -1917,14 +1917,7 @@
         const yC = yOf(cClose);
         const top = Math.min(yO, yC);
         const bh = Math.max(1.5, Math.abs(yO - yC));
-        if (state.fxEnabled && i === candles.length - 1 && state.panOffset === 0) {
-          ctx.save();
-          ctx.shadowColor = bull ? "rgba(8, 153, 129, 0.85)" : "rgba(242, 54, 69, 0.85)";
-          ctx.shadowBlur = 10 + Math.sin(Date.now() / 220) * 4;
-          ctx.fillStyle = clr;
-          ctx.fillRect(cx - bodyW / 2, top, bodyW, bh);
-          ctx.restore();
-        } else if (state.chartStyle === "hollow" && bull) {
+        if (state.chartStyle === "hollow" && bull) {
           ctx.fillStyle = "#131722";
           ctx.fillRect(cx - bodyW / 2, top, bodyW, bh);
           ctx.strokeRect(cx - bodyW / 2, top, bodyW, bh);
@@ -4741,7 +4734,6 @@
       bctx.clip();
 
       bctx.save();
-      try { bctx.filter = isMini ? "blur(1.1px)" : "blur(1.8px)"; } catch (_) {}
       for (const r of rows) {
         const yTop = yOf(r.high);
         const yBot = yOf(r.low);
@@ -5209,10 +5201,13 @@
           </div>`).join("")
         : `<div class="muted-small">គ្មាន Long Liquidation ធំៗ</div>`;
     }
-    drawLiqHeatmapCanvas(d);
-    renderLiqInlineMini(d);
-    renderPureHeatmapOnlyPane();
-    renderAllHeatmapModules(d);
+    const isLiqTab = document.getElementById("tab-liqmap")?.classList.contains("active");
+    const isHmOnly = state.chartMode === "heatmap-only";
+    const inlineCard = document.getElementById("liq-inline-card");
+    if (isLiqTab) drawLiqHeatmapCanvas(d);
+    if (inlineCard && inlineCard.offsetParent !== null) renderLiqInlineMini(d);
+    if (isHmOnly) renderPureHeatmapOnlyPane();
+    if (isLiqTab || isHmOnly) renderAllHeatmapModules(d);
   }
 
   async function fetchLiqHeatmap(force = false) {
@@ -7503,11 +7498,11 @@
       !state.isDraggingChart &&
       !state.drawDraft &&
       state.panOffset === 0 &&
-      ts - _lastAnimTs >= 110
+      ts - _lastAnimTs >= 180
     ) {
       _lastAnimTs = ts;
       if (state.chartMode !== "heatmap-only") drawChart();
-      drawMt5MiniTickChart();
+      if (state.chartMode === "mt5" || state.chartMode === "mt5-heatmap") drawMt5MiniTickChart();
     }
     window.requestAnimationFrame(_animPulseTick);
   }
