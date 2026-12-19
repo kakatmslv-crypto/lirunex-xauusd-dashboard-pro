@@ -4831,6 +4831,25 @@
     return { call, upPct, dnPct, entry, sl, tp1, tp2, targetStr, trapKm, summaryKm };
   }
 
+  function computeTickHeatmapSetup(d) {
+    const pts = state.tickHistory || [];
+    let buyT = 0, sellT = 0;
+    for (let i = 1; i < pts.length; i++) {
+      if (pts[i].b > pts[i - 1].b) buyT++;
+      else if (pts[i].b < pts[i - 1].b) sellT++;
+    }
+    const tot = Math.max(1, buyT + sellT);
+    const pct = Math.round((buyT / tot) * 100);
+    const call = pct >= 58 ? "BUY" : (pct <= 42 ? "SELL" : "WAIT");
+    const price = Number(d?.price || pts[pts.length - 1]?.b || 0);
+    const step = price > 10000 ? Math.max(120, price * 0.0022) : Math.max(2.2, price * 0.001);
+    const entry = price;
+    const sl = call === "SELL" ? entry + step : entry - step;
+    const tp1 = call === "SELL" ? entry - step * 1.6 : entry + step * 1.6;
+    const labelKm = `⚡ Tick ${call} (${call === "SELL" ? 100 - pct : pct}% • ↑${buyT}/↓${sellT}) | Entry $${entry.toFixed(2)} | SL $${sl.toFixed(2)} | TP1 $${tp1.toFixed(2)}`;
+    return { call, buyTicks: buyT, sellTicks: sellT, totalTicks: pts.length, pct, entry, sl, tp1, labelKm };
+  }
+
   function renderLiqInlineMini(d) {
     const miniCanvas = document.getElementById("liq-mini-canvas");
     if (!miniCanvas || !d || !Array.isArray(d.rows) || !Array.isArray(d.candles)) return;
@@ -5222,6 +5241,37 @@
         ctx.font = "bold 9.5px Consolas, sans-serif";
         ctx.fillStyle = hai.call === "BUY" ? "#34d399" : (hai.call === "SELL" ? "#f87171" : "#fde047");
         ctx.fillText(`🧠 AI: ${hai.call} (${hai.call === "SELL" ? hai.dnPct : hai.upPct}%) → TP1 $${hai.tp1.toFixed(2)} | SL $${hai.sl.toFixed(2)}`, hudX + 8, aiY + 12);
+
+        // ⚡ Real-Time Tick Heatmap Strip & Setup Overlay
+        if (state.tickHeatmapMode !== false) {
+          const ts = computeTickHeatmapSetup(d);
+          const pts = state.tickHistory || [];
+          const twBox = Math.min(230, plotW - 16), thBox = 42;
+          const txBox = padL + 8, tyBox = padT + plotH - thBox - 6;
+          ctx.fillStyle = "rgba(7, 11, 22, 0.88)";
+          ctx.fillRect(txBox, tyBox, twBox, thBox);
+          ctx.strokeStyle = ts.call === "BUY" ? "rgba(16, 185, 129, 0.6)" : (ts.call === "SELL" ? "rgba(239, 68, 68, 0.6)" : "rgba(56, 189, 248, 0.45)");
+          ctx.lineWidth = 1;
+          ctx.strokeRect(txBox, tyBox, twBox, thBox);
+          ctx.font = "bold 9px Consolas, sans-serif";
+          ctx.fillStyle = ts.call === "BUY" ? "#34d399" : (ts.call === "SELL" ? "#f87171" : "#38bdf8");
+          ctx.fillText(`⚡ TICK SETUP: ${ts.call} (↑${ts.buyTicks}/↓${ts.sellTicks}) → $${ts.tp1.toFixed(2)}`, txBox + 6, tyBox + 12);
+          if (pts.length >= 2) {
+            let lo = Infinity, hi = -Infinity;
+            for (const p of pts) { if (p.b < lo) lo = p.b; if (p.b > hi) hi = p.b; }
+            const sp = Math.max(0.05, hi - lo);
+            ctx.beginPath();
+            for (let i = 0; i < pts.length; i++) {
+              const pxX = txBox + 6 + (i / (pts.length - 1)) * (twBox - 12);
+              const pxY = tyBox + thBox - 6 - ((pts[i].b - lo) / sp) * (thBox - 20);
+              if (i === 0) ctx.moveTo(pxX, pxY);
+              else ctx.lineTo(pxX, pxY);
+            }
+            ctx.strokeStyle = "#38bdf8";
+            ctx.lineWidth = 1.25;
+            ctx.stroke();
+          }
+        }
       }
     }
 
@@ -5271,7 +5321,9 @@
       const l0 = (d.topLongLiq || [])[0];
       const bs = calcHeatmapBuySellStats(d);
       const hai = computeHeatmapAiAnalysis(d);
+      const ts = computeTickHeatmapSetup(d);
       bar.innerHTML =
+        `<span class="${ts.call === "BUY" ? "text-green" : (ts.call === "SELL" ? "text-red" : "text-cyan")}" style="font-weight:800;">⚡ Tick: ${ts.call} (↑${ts.buyTicks}/↓${ts.sellTicks})</span>` +
         `<span class="${hai.call === "BUY" ? "text-green" : (hai.call === "SELL" ? "text-red" : "text-amber")}" style="font-weight:800;">🧠 AI: ${hai.call} (${hai.call === "SELL" ? hai.dnPct : hai.upPct}%) → $${hai.tp1.toFixed(2)}</span>` +
         `<span class="text-green" style="font-weight:800;">🟢 BUY: ${bs.buyPct}% ($${bs.buyUsdM.toFixed(1)}M)</span>` +
         `<span class="text-red" style="font-weight:800;">🔴 SELL: ${bs.sellPct}% ($${bs.sellUsdM.toFixed(1)}M)</span>` +
@@ -5296,6 +5348,8 @@
     setHmAi("hm-ai-tp1", `$${hai.tp1.toFixed(2)}`);
     setHmAi("hm-ai-tp2", `$${hai.tp2.toFixed(2)}`);
     setHmAi("hm-ai-trap", hai.trapKm);
+    const ts = computeTickHeatmapSetup(d || state.liqMap || {});
+    setHmAi("hm-tick-setup-row", ts.labelKm);
 
     const m = state.market || {};
     const q = m.quote || {};
@@ -5878,6 +5932,18 @@
     }
     drawTvHeatmapOverlay();
   });
+  function toggleTickHeatmapMode() {
+    state.tickHeatmapMode = state.tickHeatmapMode === false ? true : false;
+    const on = state.tickHeatmapMode !== false;
+    const b1 = document.getElementById("btn-hm1-tick");
+    const b2 = document.getElementById("btn-liq-tick-tog");
+    if (b1) { b1.classList.toggle("active", on); b1.textContent = on ? "⚡ Tick Setup: ON" : "⚡ Tick Setup: OFF"; }
+    if (b2) { b2.classList.toggle("active", on); b2.textContent = on ? "⚡ Tick Setup: ON" : "⚡ Tick Setup: OFF"; }
+    if (state.liqMap) drawLiqHeatmapCanvas(state.liqMap);
+    if (state.chartMode === "heatmap-only") renderPureHeatmapOnlyPane();
+  }
+  document.getElementById("btn-hm1-tick")?.addEventListener("click", toggleTickHeatmapMode);
+  document.getElementById("btn-liq-tick-tog")?.addEventListener("click", toggleTickHeatmapMode);
   document.getElementById("btn-hm1-full")?.addEventListener("click", openLiqMapStudio);
   function getCoinAnkOriginalUrl() {
     const sym = (state.liqSymbol || state.activeSymbol || "XAUUSD").toUpperCase();
