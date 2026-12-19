@@ -5117,13 +5117,33 @@
       ctx.setLineDash([]);
       if (pan === 0) {
         const liveX = padL + (nBars - 0.5) * cellW;
+        if (state.liqBalloons !== false && lastC) {
+          const isBuyLive = curPrice >= lastC.o;
+          const liveR = isMini ? 5.5 : 9.5;
+          ctx.fillStyle = isBuyLive ? "rgba(16, 185, 129, 0.34)" : "rgba(239, 68, 68, 0.34)";
+          ctx.beginPath();
+          ctx.arc(liveX, yCur, liveR, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = isBuyLive ? "rgba(52, 211, 153, 0.95)" : "rgba(251, 113, 133, 0.95)";
+          ctx.lineWidth = 1.3;
+          ctx.stroke();
+          if (!isMini) {
+            ctx.fillStyle = isBuyLive ? "#a7f3d0" : "#fecdd3";
+            ctx.font = "bold 8.5px Consolas, monospace";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillText(isBuyLive ? "B" : "S", liveX, yCur);
+            ctx.textAlign = "left";
+            ctx.textBaseline = "alphabetic";
+          }
+        }
         ctx.fillStyle = "rgba(56, 189, 248, 0.28)";
         ctx.beginPath();
-        ctx.arc(liveX, yCur, isMini ? 4.5 : 6.5, 0, Math.PI * 2);
+        ctx.arc(liveX, yCur, isMini ? 4.0 : 5.5, 0, Math.PI * 2);
         ctx.fill();
         ctx.fillStyle = "#38bdf8";
         ctx.beginPath();
-        ctx.arc(liveX, yCur, isMini ? 2.2 : 3.0, 0, Math.PI * 2);
+        ctx.arc(liveX, yCur, isMini ? 2.0 : 2.6, 0, Math.PI * 2);
         ctx.fill();
       }
       ctx.fillStyle = "#0284c7";
@@ -5529,6 +5549,41 @@
       const bw = Math.max(3, inten * 42);
       ctx.fillStyle = isSell ? "rgba(239, 68, 68, 0.72)" : "rgba(16, 185, 129, 0.72)";
       ctx.fillRect(plotW - bw, yTop, bw, ch);
+    }
+
+    // Real-Time Bookmap Balloons (🎈 B/S) on TradingView Overlay
+    const showBalloons = state.liqBalloons !== false && (!els.chkBubbles || els.chkBubbles.checked);
+    const tvCandles = Array.isArray(d.candles) ? d.candles.slice(-48) : [];
+    if (showBalloons && tvCandles.length) {
+      const nTv = tvCandles.length;
+      const tvCellW = (plotW - 56) / Math.max(1, nTv);
+      for (let i = 0; i < nTv; i++) {
+        const c = tvCandles[i];
+        const cx = 48 + (i + 0.5) * tvCellW;
+        const rng = Math.max(0.05, Number(c.h) - Number(c.l));
+        const body = Number(c.c) - Number(c.o);
+        const upW = (Number(c.h) - Math.max(Number(c.o), Number(c.c))) / rng;
+        const dnW = (Math.min(Number(c.o), Number(c.c)) - Number(c.l)) / rng;
+        if (i === nTv - 1 || upW >= 0.44 || dnW >= 0.44 || rng >= pSpan * 0.085) {
+          const isBuyB = dnW > upW + 0.1 ? true : (upW > dnW + 0.1 ? false : body >= 0);
+          const cy = Math.max(20, Math.min(H - 28, yOf(i === nTv - 1 ? curPrice : (isBuyB ? c.l : c.h))));
+          const rSize = i === nTv - 1 ? 9.0 : Math.max(5.0, Math.min(9.5, 4.5 + (rng / pSpan) * 28));
+          ctx.fillStyle = isBuyB ? "rgba(16, 185, 129, 0.34)" : "rgba(239, 68, 68, 0.34)";
+          ctx.beginPath();
+          ctx.arc(cx, cy, rSize, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = isBuyB ? "rgba(52, 211, 153, 0.92)" : "rgba(251, 113, 133, 0.92)";
+          ctx.lineWidth = 1.15;
+          ctx.stroke();
+          ctx.fillStyle = isBuyB ? "#a7f3d0" : "#fecdd3";
+          ctx.font = "bold 8px Consolas, monospace";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(isBuyB ? "B" : "S", cx, cy);
+          ctx.textAlign = "left";
+          ctx.textBaseline = "alphabetic";
+        }
+      }
     }
 
     // Top-left compact BUY vs SELL + Heatmap AI pill on TradingView
