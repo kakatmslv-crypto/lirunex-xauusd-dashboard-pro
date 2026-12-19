@@ -4087,3 +4087,85 @@ body.ultra-focus-mode #heatmap-only-wrap {
 #liqmap-canvas:active {
   cursor: grabbing;
 }
+
+/* =========================================================================
+   UNIVERSAL RESPONSIVE: COMPUTER (>1024px), IPAD (721-1024px), PHONE (<=720px)
+   ========================================================================= */
+#hm-only-canvas,
+#liqmap-canvas,
+#price-chart {
+  touch-action: pan-y;
+}
+
+/* iPad / Tablet (721px - 1024px) */
+@media (max-width: 1024px) {
+  body.ultra-focus-mode .sidebar {
+    grid-template-columns: 1fr !important;
+  }
+  .m31-hero-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .pane-tag {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .pane-tag::-webkit-scrollbar {
+    display: none;
+  }
+  .pane-tag > * {
+    flex-shrink: 0;
+  }
+  .ledger-tabs {
+    overflow-x: auto;
+    flex-wrap: nowrap;
+    -webkit-overflow-scrolling: touch;
+  }
+  .ledger-tabs > * {
+    flex-shrink: 0;
+  }
+}
+
+/* Phone / Mobile (<= 720px) */
+@media (max-width: 720px) {
+  .workspace {
+    padding: 6px !important;
+    gap: 8px !important;
+  }
+  .sidebar {
+    grid-template-columns: 1fr !important;
+  }
+  body.ultra-focus-mode #heatmap-only-wrap,
+  #heatmap-only-wrap {
+    min-height: 330px !important;
+  }
+  #hm-only-bar {
+    flex-wrap: wrap;
+    gap: 4px 8px;
+    font-size: 10px;
+    line-height: 1.35;
+  }
+  .m31-hero-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .liq-lists-grid {
+    grid-template-columns: 1fr !important;
+  }
+  .ai-dual-split {
+    grid-template-columns: 1fr !important;
+  }
+  .chart-toolbar {
+    overflow-x: auto;
+    flex-wrap: nowrap;
+    -webkit-overflow-scrolling: touch;
+  }
+  .chart-toolbar > * {
+    flex-shrink: 0;
+  }
+  .auth-card-wide {
+    width: calc(100vw - 20px) !important;
+    max-height: 92dvh;
+    overflow-y: auto;
+  }
+}
