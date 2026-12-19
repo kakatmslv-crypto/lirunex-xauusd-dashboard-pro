@@ -4172,6 +4172,89 @@
     }
   }
 
+  function renderBtcLiveAi(d) {
+    if (!d) return;
+    const up = Number(d.upPct || 50);
+    const dn = Number(d.dnPct || 50);
+    const badge = document.getElementById("bp-ai-verdict-badge");
+    if (badge) {
+      badge.textContent = d.verdict === "BUY" ? `🟢 BUY ${up}%` : (d.verdict === "SELL" ? `🔴 SELL ${dn}%` : `🟡 WAIT (${up}%/${dn}%)`);
+      badge.className = `badge ${d.verdict === "BUY" ? "badge-green" : (d.verdict === "SELL" ? "badge-red" : "badge-amber")}`;
+    }
+    const upEl = document.getElementById("bp-ai-up-pct");
+    const dnEl = document.getElementById("bp-ai-dn-pct");
+    const barEl = document.getElementById("bp-ai-bar-up");
+    if (upEl) upEl.textContent = `🟢 ឡើង ${up}%`;
+    if (dnEl) dnEl.textContent = `🔴 ចុះ ${dn}%`;
+    if (barEl) barEl.style.width = `${up}%`;
+    const sumEl = document.getElementById("bp-ai-summary");
+    if (sumEl) sumEl.textContent = d.summaryKm || "---";
+    const facEl = document.getElementById("bp-ai-factors");
+    if (facEl && Array.isArray(d.factors)) {
+      facEl.innerHTML = d.factors.map((f) => {
+        const cls = f.impact === "BULLISH" ? "text-green" : (f.impact === "BEARISH" ? "text-red" : "text-amber");
+        const tag = f.impact === "BULLISH" ? "▲ ជួយឡើង" : (f.impact === "BEARISH" ? "▼ ទាញចុះ" : "• មធ្យម");
+        return `<div style="background:#0b1120;border:1px solid rgba(56,189,248,0.22);border-radius:6px;padding:7px 9px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;font-weight:700;">
+            <span>${escapeHtml(f.name)}</span>
+            <span class="${cls}">${tag}</span>
+          </div>
+          <div class="mono" style="font-size:11px;color:#e2e8f0;margin:2px 0;">${escapeHtml(f.val)}</div>
+          <div style="font-size:10.5px;color:#94a3b8;line-height:1.35;">${escapeHtml(f.detailKm)}</div>
+        </div>`;
+      }).join("");
+    }
+    const sideCat = document.getElementById("btc-ai-catalysts");
+    if (sideCat && Array.isArray(d.factors)) {
+      const top2 = d.factors.slice(0, 3).map((f) => {
+        const ic = f.impact === "BULLISH" ? "🟢" : (f.impact === "BEARISH" ? "🔴" : "🟡");
+        return `${ic} ${f.name.replace(/^[^\w\u1780-\u17FF]+/, "")}: ${f.val}`;
+      }).join(" • ");
+      sideCat.textContent = `🧠 AI Live: ${top2}`;
+    }
+  }
+
+  function buildLocalFallbackBtcAi() {
+    const cb = state.cryptoBtc || {};
+    const m = state.market || {};
+    const macro = m.macro || {};
+    const dxyPx = Number(macro.DXY?.price || 104);
+    const dxyChg = Number(macro.DXY?.chgPct || 0);
+    const fund = Number(cb.derivatives?.fundingPct || 0);
+    const fng = Number(cb.sentiment?.fearGreed || 50);
+    const sg = cb.signal || {};
+    const buyPct = Number(sg.buyPct || 50);
+    const dxyImp = dxyChg <= -0.1 ? "BULLISH" : (dxyChg >= 0.1 ? "BEARISH" : "NEUTRAL");
+    const fndImp = fund < -0.005 ? "BULLISH" : (fund > 0.025 ? "BEARISH" : "NEUTRAL");
+    const fngImp = fng <= 30 ? "BULLISH" : (fng >= 72 ? "BEARISH" : "NEUTRAL");
+    return {
+      ok: true,
+      verdict: buyPct >= 56 ? "BUY" : (buyPct <= 44 ? "SELL" : "WAIT"),
+      upPct: buyPct,
+      dnPct: 100 - buyPct,
+      summaryKm: sg.reasonKm || `🤖 AI Live BTC: UP ${buyPct}% / DOWN ${100 - buyPct}%`,
+      factors: [
+        { name: "💵 US Dollar (DXY)", val: `${dxyPx.toFixed(2)} (${dxyChg >= 0 ? "+" : ""}${dxyChg.toFixed(2)}%)`, impact: dxyImp, detailKm: dxyImp === "BULLISH" ? "ដុល្លារចុះ ជួយ BTC ឡើង" : (dxyImp === "BEARISH" ? "ដុល្លារឡើង ទាញ BTC ចុះ" : "DXY ស្ងប់ស្ងាត់") },
+        { name: "⚡ Funding Rate (8h)", val: `${fund >= 0 ? "+" : ""}${fund.toFixed(4)}%`, impact: fndImp, detailKm: fndImp === "BULLISH" ? "Short ច្រើន អាច Squeeze ឡើង" : (fndImp === "BEARISH" ? "Long ច្រើន ប្រយ័ត្នទម្លាក់កៀរ" : "Funding ធម្មតា") },
+        { name: "😱 Fear & Greed", val: `${fng}/100`, impact: fngImp, detailKm: fngImp === "BULLISH" ? "ភ័យខ្លាចខ្លាំង ឱកាសប្រមូលទិញ" : (fngImp === "BEARISH" ? "លោភលន់ខ្លាំង ប្រយ័ត្នចុះវិញ" : "អារម្មណ៍ផ្សារមធ្យម") },
+      ],
+    };
+  }
+
+  async function fetchBtcLiveAi(force = false) {
+    try {
+      const res = await fetch(`/api/btc_live_ai?tf=${encodeURIComponent(state.activeTF)}&force=${force ? 1 : 0}`);
+      if (res.ok) {
+        const d = await res.json();
+        if (d && Array.isArray(d.factors) && d.factors.length) {
+          renderBtcLiveAi(d);
+          return;
+        }
+      }
+    } catch (_) {}
+    renderBtcLiveAi(buildLocalFallbackBtcAi());
+  }
+
   async function fetchCryptoBtcAnalytics(force = false) {
     try {
       const res = await fetch(`/api/crypto_btc?tf=${encodeURIComponent(state.activeTF)}&mode=${encodeURIComponent(state.signalMode)}&force=${force ? 1 : 0}`);
@@ -4179,6 +4262,7 @@
       const data = await res.json();
       renderCryptoBtcStudio(data);
     } catch (_) {}
+    fetchBtcLiveAi(force);
   }
 
   function toggleBtcProFullscreen(forceVal) {
@@ -5699,6 +5783,7 @@
       recalcBtcCryptoCalc();
     });
   });
+  document.getElementById("btn-bp-ai-refresh")?.addEventListener("click", () => fetchBtcLiveAi(true));
   document.getElementById("btn-btcpro-refresh")?.addEventListener("click", () => fetchCryptoBtcAnalytics(true));
   document.getElementById("btn-btcpro-chart")?.addEventListener("click", () => {
     toggleBtcProFullscreen(false);
@@ -7116,7 +7201,9 @@
       setInterval(() => { if (state.authenticated) fetchTelegramStatus(); }, 10000);
       setInterval(() => {
         const bpPane = document.getElementById("tab-btcpro");
-        if (state.authenticated && bpPane && bpPane.classList.contains("active")) fetchCryptoBtcAnalytics(false);
+        if (!document.hidden && state.authenticated && ((bpPane && bpPane.classList.contains("active")) || state.activeSymbol === "BTCUSD")) {
+          fetchCryptoBtcAnalytics(false);
+        }
       }, 15000);
     }
   }
