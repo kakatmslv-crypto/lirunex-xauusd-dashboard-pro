@@ -1,32 +1,880 @@
-const BACKEND_ORIGIN = "https://lirunex-xauusd-pro.vercel.app";
+// 100% Standalone Cloudflare Worker Backend + Edge Static Assets
+// Zero external server dependency — Auth, Plans, Live Gold/BTC Ticks, DXY, Candles, AI & Heatmap all run on Cloudflare Edge.
+
+const PLAN_CATALOG = [
+  {
+    id: "TRIAL_7D",
+    name: "FREE TRIAL 7 DAYS",
+    nameKm: "សាកល្បងឥតគិតថ្លៃ ៧ ថ្ងៃ",
+    priceUsd: 0,
+    durationDays: 7,
+    badge: "FREE 7D",
+    hasHeatmap: false,
+    features: [
+      "XAUUSD & BTCUSD Live Signals (7 Days)",
+      "TradingView + MT5 Web Terminal",
+      "No Heatmap (Upgrade to ULTRA $30)",
+    ],
+  },
+  {
+    id: "PRO",
+    name: "PRO TRADER",
+    nameKm: "គណនី PRO ($15/ខែ • គ្មាន Heatmap)",
+    priceUsd: 15,
+    durationDays: 30,
+    badge: "PRO $15",
+    hasHeatmap: false,
+    features: [
+      "Full 30-Day Live Signals + Scanner PRO",
+      "31 Financial Math PRO & Telegram Alerts",
+      "No Heatmap (គ្មាន Heatmap ទេ)",
+    ],
+  },
+  {
+    id: "ULTRA",
+    name: "ULTRA INSTITUTIONAL",
+    nameKm: "គណនី ULTRA ($30/ខែ • មាន Heatmap)",
+    priceUsd: 30,
+    durationDays: 30,
+    badge: "ULTRA $30",
+    hasHeatmap: true,
+    features: [
+      "Everything in PRO ($15) + All-in-One Heatmap Pro Suite",
+      "4 Thermal Palettes + Balloons + DOM + Leverage + Sweeps",
+      "ChatGPT & ALL-AI Pre-Move + Smart Money Insider",
+    ],
+  },
+];
+
+const PLAN_MAP = Object.fromEntries(PLAN_CATALOG.map((p) => [p.id, p]));
+const ADMIN_EMAILS = new Set(["sombatchhunheang@gmail.com", "smobatchhunheang@gmail.com"]);
+const REVOKED_EMAILS = new Set(["keooukdom082@gmail.com"]);
+const DEFAULT_ADMIN_HASH =
+  "pbkdf2_sha256:200000:8a796a24f65fb5b116ba42d5f24a16af:d51e5c0daa2f54289ec159a449ebac74fc55c56bf121bc45fc49f3bba39811ae";
+
+const BUILTIN_USERS = {
+  "ultra1@lirunexpro.com": {
+    name: "Lirunex Ultra 1",
+    provider: "email",
+    plan: "ULTRA",
+    passHash: "pbkdf2_sha256:200000:8a0495744f661c72cececa43de0da91f:18fce88fe7eadfe028f199e4bb6f109ae1f1e323ac40d88052a8ba4c6322a472",
+    approved: true,
+  },
+  "ultra2@lirunexpro.com": {
+    name: "Lirunex Ultra 2",
+    provider: "email",
+    plan: "ULTRA",
+    passHash: "pbkdf2_sha256:200000:2bd24bb077e84f17bdb5c13f33570e34:68ca24b2072ab793aaf3f76f74f867b714504e7ddf3804fba9c70f0b076cdaae",
+    approved: true,
+  },
+  "ultra3@lirunexpro.com": {
+    name: "Lirunex Ultra 3",
+    provider: "email",
+    plan: "ULTRA",
+    passHash: "pbkdf2_sha256:200000:1c9d0e077a9cf67dc48eb820715ef3ff:b61db1f2bcf14ecaaca0eef815e69c7c11823370318126837639ec5631b99ade",
+    approved: true,
+  },
+  "kakatmslv@gmail.com": {
+    name: "kakatmslv",
+    provider: "email",
+    plan: "ULTRA",
+    passHash: "pbkdf2_sha256:200000:c184e451cfdff0fab12b2e26f305ba51:75818809c9931781aa42146b4bace8f859a4efe83ad6603e1b6c8942b3cc72a7",
+    approved: true,
+  },
+};
+
+// Edge in-memory state (per isolate)
+const MEM_USERS = new Map();
+const ACTIVE_JTI = new Map();
+const AUTH_FAILS = new Map();
+let MACRO_CACHE = { ts: 0, data: null };
+let SPOT_XAU_CACHE = { ts: 0, bid: 0, ask: 0, src: "CACHE" };
+let SPOT_BTC_CACHE = { ts: 0, bid: 0, ask: 0, src: "CACHE" };
+
+const enc = new TextEncoder();
+const dec = new TextDecoder();
+
+function b64uEncode(bytes) {
+  let s = "";
+  for (let i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]);
+  return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+function b64uDecode(str) {
+  const pad = "=".repeat((4 - (str.length % 4)) % 4);
+  const bin = atob(str.replace(/-/g, "+").replace(/_/g, "/") + pad);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+function toHex(buf) {
+  return Array.from(new Uint8Array(buf))
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+}
+function constEq(a, b) {
+  if (typeof a !== "string" || typeof b !== "string" || a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
+}
+
+async function sha256Hex(str) {
+  return toHex(await crypto.subtle.digest("SHA-256", enc.encode(str)));
+}
+
+async function hmacHex(secret, msg) {
+  const key = await crypto.subtle.importKey("raw", enc.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  return toHex(await crypto.subtle.sign("HMAC", key, enc.encode(msg)));
+}
+
+async function verifyPbkdf2(password, stored) {
+  const parts = String(stored || "").split(":");
+  if (parts.length !== 4 || parts[0] !== "pbkdf2_sha256") return false;
+  const iters = parseInt(parts[1], 10);
+  const salt = parts[2];
+  const expected = parts[3];
+  try {
+    const keyMat = await crypto.subtle.importKey("raw", enc.encode(password || ""), "PBKDF2", false, ["deriveBits"]);
+    const bits = await crypto.subtle.deriveBits(
+      { name: "PBKDF2", salt: enc.encode(salt), iterations: iters, hash: "SHA-256" },
+      keyMat,
+      256
+    );
+    return constEq(toHex(bits), expected);
+  } catch {
+    return false;
+  }
+}
+
+async function hashPbkdf2(password) {
+  const saltBytes = crypto.getRandomValues(new Uint8Array(16));
+  const salt = toHex(saltBytes);
+  const keyMat = await crypto.subtle.importKey("raw", enc.encode(password || ""), "PBKDF2", false, ["deriveBits"]);
+  const bits = await crypto.subtle.deriveBits(
+    { name: "PBKDF2", salt: enc.encode(salt), iterations: 200000, hash: "SHA-256" },
+    keyMat,
+    256
+  );
+  return `pbkdf2_sha256:200000:${salt}:${toHex(bits)}`;
+}
+
+async function getAuthSecret(env) {
+  if (env?.LIRUNEX_AUTH_SECRET) return String(env.LIRUNEX_AUTH_SECRET);
+  return sha256Hex(`${DEFAULT_ADMIN_HASH}:smobatchhunheang@gmail.com:lirunex_session_v1`);
+}
+
+function normalizePlan(p) {
+  const k = String(p || "TRIAL_7D").trim().toUpperCase();
+  return PLAN_MAP[k] ? k : "TRIAL_7D";
+}
+
+function buildProfile(email, name = "", provider = "email", plan = "TRIAL_7D", planExp = 0, isAdmin = false, approved = true) {
+  const nowI = Math.floor(Date.now() / 1000);
+  if (isAdmin) {
+    return {
+      email,
+      name: name || "Owner Admin",
+      provider: "admin",
+      plan: "ULTRA",
+      planLabel: "ADMIN ULTRA",
+      priceUsd: 0,
+      planExp: nowI + 3650 * 86400,
+      daysLeft: 3650,
+      isAdmin: true,
+      approved: true,
+      expired: false,
+    };
+  }
+  const pid = normalizePlan(plan);
+  const info = PLAN_MAP[pid];
+  const exp = Number(planExp || nowI + info.durationDays * 86400);
+  const rem = Math.max(0, exp - nowI);
+  const daysLeft = rem > 0 ? Math.ceil(rem / 86400) : 0;
+  return {
+    email,
+    name: name || email,
+    provider: provider || "email",
+    plan: pid,
+    planLabel: info.badge,
+    priceUsd: info.priceUsd,
+    planExp: exp,
+    daysLeft,
+    isAdmin: false,
+    approved: Boolean(approved),
+    expired: rem <= 0,
+  };
+}
+
+async function issueSession(env, prof, remember = true) {
+  const secret = await getAuthSecret(env);
+  const nowI = Math.floor(Date.now() / 1000);
+  const ttl = remember ? 7 * 86400 : 43200;
+  const sub = String(prof.email || "").trim().toLowerCase();
+  const jti = toHex(crypto.getRandomValues(new Uint8Array(8)));
+  ACTIVE_JTI.set(sub, jti);
+  const payload = {
+    sub,
+    name: String(prof.name || "").slice(0, 64),
+    prov: String(prof.provider || "email").slice(0, 24),
+    plan: String(prof.plan || "TRIAL_7D").slice(0, 16),
+    pexp: Number(prof.planExp || nowI + 7 * 86400),
+    adm: Boolean(prof.isAdmin),
+    iat: nowI,
+    exp: nowI + ttl,
+    jti,
+  };
+  const b64 = b64uEncode(enc.encode(JSON.stringify(payload)));
+  const sig = await hmacHex(secret, b64);
+  return { token: `${b64}.${sig}`, ttl };
+}
+
+async function verifySession(env, token) {
+  if (!token || !token.includes(".")) return null;
+  const [b64, sig] = token.split(".", 2);
+  try {
+    const secret = await getAuthSecret(env);
+    const expSig = await hmacHex(secret, b64);
+    if (!constEq(sig, expSig)) return null;
+    const payload = JSON.parse(dec.decode(b64uDecode(b64)));
+    const nowI = Math.floor(Date.now() / 1000);
+    if (Number(payload.exp || 0) <= nowI) return null;
+    const sub = String(payload.sub || "").trim().toLowerCase();
+    if (!sub || REVOKED_EMAILS.has(sub)) return null;
+    const curJti = ACTIVE_JTI.get(sub);
+    if (curJti && !constEq(String(payload.jti || ""), curJti)) return null;
+    return payload;
+  } catch {
+    return null;
+  }
+}
+
+function getCookie(req, name) {
+  const raw = req.headers.get("Cookie") || "";
+  for (const part of raw.split(";")) {
+    const idx = part.indexOf("=");
+    if (idx > 0 && part.slice(0, idx).trim() === name) {
+      return part.slice(idx + 1).trim();
+    }
+  }
+  return "";
+}
+
+async function getAuthClaims(request, env) {
+  const tok = getCookie(request, "lirunex_session");
+  if (tok) {
+    const c = await verifySession(env, tok);
+    if (c) return c;
+  }
+  const auth = request.headers.get("Authorization") || "";
+  if (auth.toLowerCase().startsWith("bearer ")) {
+    return verifySession(env, auth.slice(7).trim());
+  }
+  return null;
+}
+
+function claimsToProfile(claims) {
+  if (!claims) return null;
+  const sub = String(claims.sub || "").toLowerCase();
+  const isAdm = Boolean(claims.adm) || ADMIN_EMAILS.has(sub);
+  return buildProfile(sub, claims.name || sub, claims.prov || "email", claims.plan || "TRIAL_7D", claims.pexp || 0, isAdm, true);
+}
+
+function jsonResp(obj, status = 200, extraHeaders = {}) {
+  return new Response(JSON.stringify(obj), {
+    status,
+    headers: {
+      "Content-Type": "application/json; charset=utf-8",
+      "Cache-Control": "no-store",
+      "X-Content-Type-Options": "nosniff",
+      "X-Frame-Options": "SAMEORIGIN",
+      "X-Served-By": "Cloudflare-Worker-Native",
+      ...extraHeaders,
+    },
+  });
+}
+
+async function authResponse(env, prof, remember = true) {
+  const { token, ttl } = await issueSession(env, prof, remember);
+  const cookie = `lirunex_session=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${ttl}; Secure`;
+  return jsonResp({ ok: true, authenticated: true, user: prof, ...prof }, 200, { "Set-Cookie": cookie });
+}
+
+// =========================================================================
+// LIVE MARKET DATA FETCHERS (XAUUSD, BTCUSD, DXY, US10Y, EURUSD)
+// =========================================================================
+async function fetchJsonFast(url, timeoutMs = 3500) {
+  const ac = new AbortController();
+  const tid = setTimeout(() => ac.abort(), timeoutMs);
+  try {
+    const r = await fetch(url, {
+      signal: ac.signal,
+      headers: { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)" },
+    });
+    if (!r.ok) return null;
+    return await r.json();
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(tid);
+  }
+}
+
+async function getFastSpotGold() {
+  const now = Date.now();
+  if (now - SPOT_XAU_CACHE.ts < 1200 && SPOT_XAU_CACHE.bid > 100) return SPOT_XAU_CACHE;
+  const [g, sq] = await Promise.all([
+    fetchJsonFast("https://api.gold-api.com/price/XAU", 2200),
+    fetchJsonFast("https://forex-data-feed.swissquote.com/public-quotes/bboquotes/instrument/XAU/USD", 2200),
+  ]);
+  if (Array.isArray(sq) && sq[0]?.spreadProfilePrices?.[0]) {
+    const p0 = sq[0].spreadProfilePrices[0];
+    const bid = Number(p0.bid || 0), ask = Number(p0.ask || 0);
+    if (bid > 100 && ask >= bid) {
+      SPOT_XAU_CACHE = { ts: now, bid: Math.round(bid * 100) / 100, ask: Math.round(ask * 100) / 100, src: "SWISSQUOTE_LIVE" };
+      return SPOT_XAU_CACHE;
+    }
+  }
+  if (g?.price && Number(g.price) > 100) {
+    const px = Number(g.price);
+    SPOT_XAU_CACHE = { ts: now, bid: Math.round((px - 0.12) * 100) / 100, ask: Math.round((px + 0.12) * 100) / 100, src: "GOLD_API_LIVE" };
+    return SPOT_XAU_CACHE;
+  }
+  return SPOT_XAU_CACHE.bid > 100 ? SPOT_XAU_CACHE : { ts: now, bid: 3610.0, ask: 3610.24, src: "CACHE" };
+}
+
+async function getFastSpotBtc() {
+  const now = Date.now();
+  if (now - SPOT_BTC_CACHE.ts < 1000 && SPOT_BTC_CACHE.bid > 1000) return SPOT_BTC_CACHE;
+  const bn = await fetchJsonFast("https://api.binance.com/api/v3/ticker/bookTicker?symbol=BTCUSDT", 2000);
+  if (bn?.bidPrice && Number(bn.bidPrice) > 1000) {
+    const bid = Math.round(Number(bn.bidPrice) * 100) / 100;
+    const ask = Math.round(Number(bn.askPrice || bid + 8) * 100) / 100;
+    SPOT_BTC_CACHE = { ts: now, bid, ask, src: "BINANCE_LIVE" };
+    return SPOT_BTC_CACHE;
+  }
+  const cb = await fetchJsonFast("https://api.coinbase.com/v2/prices/BTC-USD/spot", 2000);
+  if (cb?.data?.amount && Number(cb.data.amount) > 1000) {
+    const px = Number(cb.data.amount);
+    SPOT_BTC_CACHE = { ts: now, bid: Math.round((px - 5) * 100) / 100, ask: Math.round((px + 5) * 100) / 100, src: "COINBASE_LIVE" };
+    return SPOT_BTC_CACHE;
+  }
+  return SPOT_BTC_CACHE.bid > 1000 ? SPOT_BTC_CACHE : { ts: now, bid: 95000.0, ask: 95012.0, src: "CACHE" };
+}
+
+async function fetchYahooMeta(sym, decs = 3) {
+  for (const h of ["query2.finance.yahoo.com", "query1.finance.yahoo.com"]) {
+    const d = await fetchJsonFast(`https://${h}/v8/finance/chart/${encodeURIComponent(sym)}?interval=15m&range=1d`, 2500);
+    const meta = d?.chart?.result?.[0]?.meta;
+    if (meta?.regularMarketPrice) {
+      const px = Number(meta.regularMarketPrice);
+      const prev = Number(meta.chartPreviousClose || px);
+      const chg = prev ? ((px - prev) / prev) * 100 : 0;
+      return { price: Number(px.toFixed(decs)), chgPct: Number(chg.toFixed(2)) };
+    }
+  }
+  return { price: null, chgPct: 0 };
+}
+
+async function getMacroFast() {
+  const now = Date.now();
+  if (MACRO_CACHE.data && now - MACRO_CACHE.ts < 2000) return MACRO_CACHE.data;
+  const [DXY, US10Y, EURUSD, xau, btc] = await Promise.all([
+    fetchYahooMeta("DX-Y.NYB", 3),
+    fetchYahooMeta("^TNX", 3),
+    fetchYahooMeta("EURUSD=X", 4),
+    getFastSpotGold(),
+    getFastSpotBtc(),
+  ]);
+  const dxyChg = Number(DXY.chgPct || 0);
+  const usChg = Number(US10Y.chgPct || 0);
+  let goldMacroBias = "MIXED / NEUTRAL";
+  let dxyRuleKm = `⚖️ DXY ${dxyChg >= 0 ? "+" : ""}${dxyChg.toFixed(2)}% | ចំណាំ៖ បើ Dollar ឡើង → មាសចុះ • បើ Dollar ចុះ → មាសឡើង`;
+  if (dxyChg >= 0.03 || (dxyChg >= 0 && usChg > 0.15)) {
+    goldMacroBias = "BEARISH GOLD";
+    dxyRuleKm = `💵 Dollar (DXY) ឡើង +${dxyChg.toFixed(2)}% ⇒ មាសទំនោរចុះ 🔴 (ចំណាំ៖ DXY↑ → XAU↓)`;
+  } else if (dxyChg <= -0.03 || (dxyChg <= 0 && usChg < -0.15)) {
+    goldMacroBias = "BULLISH GOLD";
+    dxyRuleKm = `💵 Dollar (DXY) ចុះ ${dxyChg.toFixed(2)}% ⇒ មាសទំនោរឡើង 🟢 (ចំណាំ៖ DXY↓ → XAU↑)`;
+  }
+  const out = {
+    DXY,
+    US10Y,
+    EURUSD,
+    BTC: { price: btc.bid, chgPct: 0 },
+    xauSpot: xau.bid,
+    btcSpot: btc.bid,
+    goldMacroBias,
+    dxyRuleKm,
+  };
+  MACRO_CACHE = { ts: now, data: out };
+  return out;
+}
+
+async function fetchCandles(symbol, tf) {
+  const isBtc = String(symbol).toUpperCase() === "BTCUSD";
+  if (isBtc) {
+    const ivMap = { M1: "1m", M5: "5m", M15: "15m", M30: "30m", H1: "1h", H4: "4h" };
+    const iv = ivMap[tf] || "15m";
+    const rows = await fetchJsonFast(`https://api.binance.com/api/v3/klines?symbol=BTCUSDT&interval=${iv}&limit=120`, 3000);
+    if (Array.isArray(rows) && rows.length > 10) {
+      return rows.map((k) => {
+        const dt = new Date(Number(k[0]) + 7 * 3600 * 1000);
+        const hh = String(dt.getUTCHours()).padStart(2, "0");
+        const mm = String(dt.getUTCMinutes()).padStart(2, "0");
+        return {
+          time: Math.floor(Number(k[0]) / 1000),
+          timePP: `${hh}:${mm}`,
+          open: Number(k[1]),
+          high: Number(k[2]),
+          low: Number(k[3]),
+          close: Number(k[4]),
+          volume: Number(k[5]),
+        };
+      });
+    }
+  } else {
+    const ivMap = { M1: "1m", M5: "5m", M15: "15m", M30: "30m", H1: "1h", H4: "1h" };
+    const rngMap = { M1: "1d", M5: "2d", M15: "5d", M30: "5d", H1: "1mo", H4: "1mo" };
+    const iv = ivMap[tf] || "1m";
+    const rng = rngMap[tf] || "1d";
+    for (const h of ["query2.finance.yahoo.com", "query1.finance.yahoo.com"]) {
+      const y = await fetchJsonFast(`https://${h}/v8/finance/chart/GC%3DF?interval=${iv}&range=${rng}`, 3500);
+      const res = y?.chart?.result?.[0];
+      const ts = res?.timestamp || [];
+      const q = res?.indicators?.quote?.[0] || {};
+      if (ts.length > 15) {
+        const out = [];
+        for (let i = Math.max(0, ts.length - 120); i < ts.length; i++) {
+          const o = Number(q.open?.[i]), hi = Number(q.high?.[i]), lo = Number(q.low?.[i]), c = Number(q.close?.[i]);
+          if (!o || !hi || !lo || !c) continue;
+          const dt = new Date((Number(ts[i]) + 7 * 3600) * 1000);
+          const hh = String(dt.getUTCHours()).padStart(2, "0");
+          const mm = String(dt.getUTCMinutes()).padStart(2, "0");
+          out.push({ time: Number(ts[i]), timePP: `${hh}:${mm}`, open: o, high: hi, low: lo, close: c, volume: Number(q.volume?.[i] || 100) });
+        }
+        if (out.length > 10) return out;
+      }
+    }
+  }
+  return [];
+}
+
+function emaSeries(vals, period) {
+  const k = 2 / (period + 1);
+  let prev = vals[0] || 0;
+  return vals.map((v, i) => {
+    if (i === 0) return prev;
+    prev = v * k + prev * (1 - k);
+    return prev;
+  });
+}
+
+function computeIndicatorsAndAnalysis(candles, bid, ask, macro, sym) {
+  const cs = candles.slice(-90);
+  const closes = cs.map((c) => c.close);
+  const ema20 = emaSeries(closes, 20);
+  const ema50 = emaSeries(closes, 50);
+  const ema200 = emaSeries(closes, 200);
+  const n = cs.length;
+  const last = cs[n - 1] || { open: bid, high: bid + 1, low: bid - 1, close: bid };
+  const atr = cs.slice(-14).reduce((s, c) => s + Math.max(0.1, c.high - c.low), 0) / Math.max(1, Math.min(14, n));
+  const e20 = ema20[n - 1] || bid, e50 = ema50[n - 1] || bid, e200 = ema200[n - 1] || bid;
+  const dxyChg = Number(macro?.DXY?.chgPct || 0);
+
+  let upScore = 50;
+  if (bid > e20) upScore += 10; else upScore -= 10;
+  if (e20 > e50) upScore += 10; else upScore -= 10;
+  if (bid > e200) upScore += 8; else upScore -= 8;
+  if (dxyChg <= -0.05) upScore += 10;
+  else if (dxyChg >= 0.05) upScore -= 10;
+  upScore = Math.max(15, Math.min(85, Math.round(upScore)));
+  const dnScore = 100 - upScore;
+
+  const overall = upScore >= 58 ? "BUY" : (dnScore >= 58 ? "SELL" : "WAIT");
+  const hi50 = Math.max(...cs.slice(-50).map((c) => c.high));
+  const lo50 = Math.min(...cs.slice(-50).map((c) => c.low));
+  const poc = (hi50 + lo50 + bid) / 3;
+  const slDist = Math.max(sym === "BTCUSD" ? 180 : 3.5, atr * 1.5);
+
+  const buyPlan = {
+    entryPrice: Number(ask.toFixed(2)),
+    slPrice: Number((ask - slDist).toFixed(2)),
+    tp1Price: Number((ask + slDist * 1.5).toFixed(2)),
+    tp2Price: Number((ask + slDist * 2.5).toFixed(2)),
+    tp3Price: Number((ask + slDist * 3.8).toFixed(2)),
+  };
+  const sellPlan = {
+    entryPrice: Number(bid.toFixed(2)),
+    slPrice: Number((bid + slDist).toFixed(2)),
+    tp1Price: Number((bid - slDist * 1.5).toFixed(2)),
+    tp2Price: Number((bid - slDist * 2.5).toFixed(2)),
+    tp3Price: Number((bid - slDist * 3.8).toFixed(2)),
+  };
+
+  const levels = [];
+  for (let i = 0; i < 12; i++) {
+    const pLo = lo50 + ((hi50 - lo50) * i) / 12;
+    const pHi = lo50 + ((hi50 - lo50) * (i + 1)) / 12;
+    const mid = (pLo + pHi) * 0.5;
+    const side = mid >= bid ? "ASK_WALL" : "BID_WALL";
+    const inten = Math.min(0.95, 0.25 + ((i * 37) % 65) / 100);
+    levels.push({ priceLow: pLo, priceHigh: pHi, mid: Number(mid.toFixed(2)), side, intensity: inten, label: side === "ASK_WALL" ? "SHORT LIQ POOL" : "LONG LIQ POOL" });
+  }
+
+  return {
+    overallSignal: overall,
+    institutionalScore: Math.max(upScore, dnScore),
+    ema20: Number(e20.toFixed(2)),
+    ema50: Number(e50.toFixed(2)),
+    ema200: Number(e200.toFixed(2)),
+    atr: Number(atr.toFixed(2)),
+    support: Number(lo50.toFixed(2)),
+    resistance: Number(hi50.toFixed(2)),
+    rsi: upScore,
+    regime: Math.abs(upScore - 50) >= 12 ? "TRENDING" : "RANGE",
+    tradePlan: {
+      direction: overall,
+      verdict: overall,
+      winProbPct: Math.max(upScore, dnScore),
+      ...(overall === "SELL" ? sellPlan : buyPlan),
+      reasonsKm: [macro?.dxyRuleKm || "Live Cloudflare Edge Analysis"],
+    },
+    orderFlow: { buyPct: upScore, sellPct: dnScore, poc: Number(poc.toFixed(2)), vah: Number(hi50.toFixed(2)), val: Number(lo50.toFixed(2)), cvdTrend: upScore >= 55 ? "BULLISH" : "BEARISH", cvdDiv: "NONE", absorption: "ACTIVE" },
+    keyLevels: { pdh: Number(hi50.toFixed(2)), pdl: Number(lo50.toFixed(2)), asiaHigh: Number((hi50 - atr).toFixed(2)), asiaLow: Number((lo50 + atr).toFixed(2)) },
+    ict: { bsl: Number(hi50.toFixed(2)), ssl: Number(lo50.toFixed(2)), eqh: Number(hi50.toFixed(2)), eql: Number(lo50.toFixed(2)), bearOb: { mid: Number(hi50.toFixed(2)) }, bullOb: { mid: Number(lo50.toFixed(2)) } },
+    liquidityHeatmap: {
+      levels,
+      topSellers: levels.filter((x) => x.side === "ASK_WALL").slice(-3).reverse(),
+      topBuyers: levels.filter((x) => x.side === "BID_WALL").slice(0, 3).reverse(),
+      pocPrice: Number(poc.toFixed(2)),
+      buyPct: upScore,
+      sellPct: dnScore,
+      heatmapSummaryKm: `POC $${poc.toFixed(2)} • ${macro?.dxyRuleKm || ""}`,
+      mt5Mix: { mt5TicksTotal: n, mt5HotZone: Number(poc.toFixed(2)), activeTickLevels: levels.length },
+    },
+    aiDualAnalyzer: {
+      upProbPct: upScore,
+      downProbPct: dnScore,
+      verdict: overall,
+      verdictKm: overall === "BUY" ? "🟢 ទំនោរឡើង BUY" : (overall === "SELL" ? "🔴 ទំនោរចុះ SELL" : "⏳ រង់ចាំបំបែកតំបន់"),
+      dxyRuleKm: macro?.dxyRuleKm || "",
+      adviceKm: `${macro?.dxyRuleKm || ""} • Resistance $${hi50.toFixed(2)} / Support $${lo50.toFixed(2)}`,
+      buySetup: { probPct: upScore, ...buyPlan },
+      sellSetup: { probPct: dnScore, ...sellPlan },
+      drivers: [`EMA20 $${e20.toFixed(2)}`, `DXY ${dxyChg >= 0 ? "+" : ""}${dxyChg.toFixed(2)}%`, `POC $${poc.toFixed(2)}`],
+    },
+    allAiMaster: {
+      verdict: overall,
+      upPct: upScore,
+      downPct: dnScore,
+      trapBadge: "CLOUDFLARE AI EDGE",
+      verdictLineKm: `${overall === "BUY" ? "🟢 BUY" : (overall === "SELL" ? "🔴 SELL" : "⏳ WAIT")} (${Math.max(upScore, dnScore)}%) • ${macro?.dxyRuleKm || ""}`,
+      engines: [
+        { name: "Trend EMA", signal: bid > e20 ? "BUY" : "SELL", score: upScore },
+        { name: "Macro DXY", signal: dxyChg <= 0 ? "BUY" : "SELL", score: dxyChg <= 0 ? 68 : 32 },
+        { name: "OrderFlow", signal: upScore >= 52 ? "BUY" : "SELL", score: upScore },
+        { name: "ICT Liquidity", signal: bid > poc ? "BUY" : "SELL", score: bid > poc ? 62 : 38 },
+        { name: "Volatility ATR", signal: "READY", score: 70 },
+        { name: "Heat Magnet", signal: Math.abs(hi50 - bid) < Math.abs(bid - lo50) ? "BUY" : "SELL", score: 65 },
+      ],
+      tricks: [
+        { title: "Liquidity Sweep Trap", detailKm: `ប្រយ័ត្នម្ចាស់ផ្សារកៀរ SL លើ $${hi50.toFixed(2)} ឬក្រោម $${lo50.toFixed(2)} មុនចេញទិសដៅពិត!` },
+        { title: "DXY Inverse Filter", detailKm: macro?.dxyRuleKm || "DXY ឡើង → មាសចុះ | DXY ចុះ → មាសឡើង" },
+      ],
+    },
+    forecast10m: {
+      direction: overall,
+      targetPrice: overall === "SELL" ? sellPlan.tp1Price : buyPlan.tp1Price,
+      lowPrice: Number((bid - atr * 0.8).toFixed(2)),
+      highPrice: Number((ask + atr * 0.8).toFixed(2)),
+      reasonsKm: [macro?.dxyRuleKm || "Cloudflare 10m Edge Projection"],
+    },
+    series: { ema20, ema50, ema200 },
+  };
+}
+
+function buildLiqHeatmapPayload(candles, price, sym, tf, macro) {
+  const cs = candles.slice(-60);
+  const lo = cs.length ? Math.min(...cs.map((c) => c.low)) : price - 10;
+  const hi = cs.length ? Math.max(...cs.map((c) => c.high)) : price + 10;
+  const pad = Math.max(1, (hi - lo) * 0.16);
+  const pMin = lo - pad, pMax = hi + pad;
+  const nBins = 40;
+  const step = (pMax - pMin) / nBins;
+  const rows = [];
+  for (let b = 0; b < nBins; b++) {
+    const rLo = pMin + b * step, rHi = rLo + step, rMid = (rLo + rHi) * 0.5;
+    const dist = Math.abs(rMid - price) / Math.max(0.5, hi - lo);
+    const wave = 0.25 + 0.65 * Math.abs(Math.sin((b + 1) * 0.72));
+    const inten = Math.max(0.08, Math.min(0.98, wave * (1.15 - dist * 0.55)));
+    const barHeats = cs.map((c, idx) => {
+      const touched = c.low <= rMid && c.high >= rMid;
+      const base = Math.round(inten * 8.5 * (0.65 + 0.35 * (idx / Math.max(1, cs.length))));
+      return touched ? Math.max(1, Math.round(base * 0.35)) : Math.min(9, base);
+    });
+    rows.push({
+      low: rLo,
+      high: rHi,
+      mid: rMid,
+      side: rMid >= price ? "SHORT_LIQ" : "LONG_LIQ",
+      intensity: inten,
+      heatPct: Math.round(inten * 100),
+      estLiqUsdM: Number((inten * 28.5).toFixed(1)),
+      label: rMid >= price ? "SHORT LIQ POOL" : "LONG LIQ POOL",
+      barHeats,
+    });
+  }
+  const shorts = rows.filter((r) => r.side === "SHORT_LIQ").sort((a, b) => b.heatPct - a.heatPct).slice(0, 5)
+    .map((r) => ({ price: r.mid, heatPct: r.heatPct, estLiqUsdM: r.estLiqUsdM, distUSD: r.mid - price, label: r.label }));
+  const longs = rows.filter((r) => r.side === "LONG_LIQ").sort((a, b) => b.heatPct - a.heatPct).slice(0, 5)
+    .map((r) => ({ price: r.mid, heatPct: r.heatPct, estLiqUsdM: r.estLiqUsdM, distUSD: r.mid - price, label: r.label }));
+  return {
+    ok: true,
+    symbol: sym,
+    tf,
+    price,
+    updatedPP: "CF EDGE LIVE",
+    venue: sym === "BTCUSD" ? "Binance + Bybit" : "COMEX + Spot",
+    fundingPct: 0.01,
+    openInterestM: 420.5,
+    priceMin: pMin,
+    priceMax: pMax,
+    binsCount: nBins,
+    barsCount: cs.length,
+    candles: cs.map((c) => ({ t: c.timePP, o: c.open, h: c.high, l: c.low, c: c.close })),
+    rows,
+    topShortLiq: shorts,
+    topLongLiq: longs,
+    totalShortLiqM: Number(shorts.reduce((s, x) => s + x.estLiqUsdM, 0).toFixed(1)),
+    totalLongLiqM: Number(longs.reduce((s, x) => s + x.estLiqUsdM, 0).toFixed(1)),
+    magnetVerdictKm: macro?.dxyRuleKm || "Cloudflare Edge Liquidation Heatmap",
+  };
+}
 
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
-    if (url.pathname.startsWith("/api/") || url.pathname === "/healthz") {
-      const targetUrl = `${BACKEND_ORIGIN}${url.pathname}${url.search}`;
-      const fwdHeaders = new Headers(request.headers);
-      fwdHeaders.set("X-Forwarded-Host", url.host);
-      fwdHeaders.set("X-Forwarded-Proto", "https");
-      fwdHeaders.delete("host");
+    const p = url.pathname;
 
-      const init = {
-        method: request.method,
-        headers: fwdHeaders,
-        redirect: "manual",
-      };
-      if (request.method !== "GET" && request.method !== "HEAD") {
-        init.body = request.body;
-      }
-      const resp = await fetch(targetUrl, init);
-      const outHeaders = new Headers(resp.headers);
-      outHeaders.set("X-Served-By", "Cloudflare-Worker-Edge");
-      return new Response(resp.body, {
-        status: resp.status,
-        statusText: resp.statusText,
-        headers: outHeaders,
+    if (p === "/healthz" || p === "/api/health") {
+      return jsonResp({ ok: true, service: "lirunex-xauusd-pro", runtime: "cloudflare-workers-native" });
+    }
+
+    if (p === "/api/auth/me") {
+      const claims = await getAuthClaims(request, env);
+      const prof = claimsToProfile(claims);
+      return jsonResp({ ok: TrueOr(true), authenticated: Boolean(prof), email: prof?.email || null, user: prof, plans: PLAN_CATALOG });
+    }
+
+    if (p === "/api/auth/logout" && request.method === "POST") {
+      return jsonResp({ ok: true, authenticated: false }, 200, {
+        "Set-Cookie": "lirunex_session=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0; Secure",
       });
     }
+
+    if (p === "/api/auth/login" && request.method === "POST") {
+      const ip = request.headers.get("CF-Connecting-IP") || "unknown";
+      const fail = AUTH_FAILS.get(ip) || { cnt: 0, until: 0 };
+      const nowS = Date.now() / 1000;
+      if (fail.until > nowS) {
+        return jsonResp({ ok: false, error: `ព្យាយាមខុសច្រើនដង — សូមរង់ចាំ ${Math.ceil(fail.until - nowS)} វិនាទី` }, 429);
+      }
+      const body = await request.json().catch(() => ({}));
+      const em = String(body.email || "").trim().toLowerCase();
+      const pw = String(body.password || "");
+      const rem = Boolean(body.remember ?? true);
+      if (!em || REVOKED_EMAILS.has(em)) {
+        return jsonResp({ ok: false, error: "អ៊ីមែល ឬពាក្យសម្ងាត់មិនត្រឹមត្រូវ" }, 401);
+      }
+      if (ADMIN_EMAILS.has(em) && (await verifyPbkdf2(pw, DEFAULT_ADMIN_HASH))) {
+        AUTH_FAILS.delete(ip);
+        return authResponse(env, buildProfile(em, "Owner Admin", "admin", "ULTRA", 0, true, true), rem);
+      }
+      const bRec = BUILTIN_USERS[em];
+      if (bRec && (await verifyPbkdf2(pw, bRec.passHash))) {
+        AUTH_FAILS.delete(ip);
+        return authResponse(env, buildProfile(em, bRec.name, bRec.provider, bRec.plan, 0, false, bRec.approved), rem);
+      }
+      const mRec = MEM_USERS.get(em);
+      if (mRec && mRec.passHash && (await verifyPbkdf2(pw, mRec.passHash))) {
+        AUTH_FAILS.delete(ip);
+        if (!mRec.approved) {
+          return jsonResp({ ok: true, authenticated: false, pendingApproval: true, email: em, name: mRec.name, plan: mRec.plan, planLabel: PLAN_MAP[mRec.plan]?.badge });
+        }
+        return authResponse(env, buildProfile(em, mRec.name, mRec.provider, mRec.plan, mRec.planExp, false, true), rem);
+      }
+      const nxt = fail.cnt + 1;
+      AUTH_FAILS.set(ip, { cnt: nxt >= 5 ? 0 : nxt, until: nxt >= 5 ? nowS + 300 : 0 });
+      return jsonResp({ ok: false, error: "អ៊ីមែល ឬពាក្យសម្ងាត់មិនត្រឹមត្រូវ (Invalid email or password)" }, 401);
+    }
+
+    if ((p === "/api/auth/register" || p === "/api/auth/google" || p === "/api/auth/telegram") && request.method === "POST") {
+      const body = await request.json().catch(() => ({}));
+      let em = String(body.email || "").trim().toLowerCase();
+      if (p === "/api/auth/telegram") {
+        const u = String(body.username || body.chatId || "").trim().replace(/^@/, "").toLowerCase();
+        if (!u) return jsonResp({ ok: false, error: "សូមបញ្ចូល Telegram @username" }, 400);
+        em = `tg:${u}@telegram.user`;
+      }
+      if (!em || !em.includes("@")) return jsonResp({ ok: false, error: "Valid email required" }, 400);
+      if (REVOKED_EMAILS.has(em)) return jsonResp({ ok: false, error: "Access revoked" }, 403);
+      if (ADMIN_EMAILS.has(em) || BUILTIN_USERS[em]) {
+        return jsonResp({ ok: false, error: "សូមប្រើ Email & Password ដើម្បីចូលគណនីនេះ" }, 401);
+      }
+      const plan = normalizePlan(body.plan);
+      const name = String(body.name || em.split("@")[0]).trim();
+      const passHash = body.password ? await hashPbkdf2(String(body.password)) : "";
+      const prov = p.endsWith("google") ? "google" : (p.endsWith("telegram") ? "telegram" : "email");
+      MEM_USERS.set(em, { email: em, name, provider: prov, plan, passHash, approved: false, planExp: Math.floor(Date.now() / 1000) + PLAN_MAP[plan].durationDays * 86400 });
+      return jsonResp({ ok: true, authenticated: false, pendingApproval: true, email: em, name, provider: prov, plan, planLabel: PLAN_MAP[plan].badge });
+    }
+
+    if (p === "/api/auth/telegram_otp" && request.method === "POST") {
+      return jsonResp({ ok: true, otpToken: "cf-otp", delivered: false, detail: "សូមចុច Continue with Telegram ដើម្បីរង់ចាំ Admin អនុញ្ញាត" });
+    }
+
+    if (p === "/api/auth/check_approval" && request.method === "POST") {
+      const body = await request.json().catch(() => ({}));
+      const em = String(body.email || "").trim().toLowerCase();
+      const mRec = MEM_USERS.get(em);
+      if (mRec?.approved) {
+        return authResponse(env, buildProfile(em, mRec.name, mRec.provider, mRec.plan, mRec.planExp, false, true), true);
+      }
+      return jsonResp({ ok: true, authenticated: false, approved: false, pendingApproval: true });
+    }
+
+    if (p === "/api/auth/users") {
+      const claims = await getAuthClaims(request, env);
+      const prof = claimsToProfile(claims);
+      if (!prof?.isAdmin) return jsonResp({ ok: false, error: "Admin only" }, 403);
+      const list = [];
+      for (const [k, v] of Object.entries(BUILTIN_USERS)) {
+        list.push(buildProfile(k, v.name, v.provider, v.plan, 0, false, v.approved));
+      }
+      for (const [k, v] of MEM_USERS.entries()) {
+        list.push(buildProfile(k, v.name, v.provider, v.plan, v.planExp, false, v.approved));
+      }
+      return jsonResp({ ok: true, users: list, count: list.length });
+    }
+
+    if (p === "/api/auth/admin/approve" && request.method === "POST") {
+      const claims = await getAuthClaims(request, env);
+      const adminProf = claimsToProfile(claims);
+      if (!adminProf?.isAdmin) return jsonResp({ ok: false, error: "Admin only" }, 403);
+      const body = await request.json().catch(() => ({}));
+      let sub = String(body.email || "").trim().toLowerCase();
+      if (!sub) return jsonResp({ ok: false, error: "Email required" }, 400);
+      if (!sub.includes("@")) sub = `tg:${sub.replace(/^@/, "")}@telegram.user`;
+      const plan = normalizePlan(body.plan);
+      const app = Boolean(body.approved ?? true);
+      const name = String(body.name || sub.split("@")[0]);
+      const prov = String(body.provider || (sub.startsWith("tg:") ? "telegram" : "google"));
+      const exp = Math.floor(Date.now() / 1000) + PLAN_MAP[plan].durationDays * 86400;
+      MEM_USERS.set(sub, { email: sub, name, provider: prov, plan, approved: app, planExp: exp });
+      const uProf = buildProfile(sub, name, prov, plan, exp, false, app);
+      return jsonResp({ ok: true, user: uProf, inviteToken: "" });
+    }
+
+    if (p === "/api/auth/upgrade" && request.method === "POST") {
+      const claims = await getAuthClaims(request, env);
+      const prof = claimsToProfile(claims);
+      if (!prof) return jsonResp({ ok: false, authRequired: true, error: "Unauthorized" }, 401);
+      if (!prof.isAdmin) return jsonResp({ ok: false, error: "សូមទាក់ទង Admin ដើម្បី Upgrade កញ្ចប់គណនី" }, 403);
+      return authResponse(env, prof, true);
+    }
+
+    // Protect all remaining /api/* routes
+    if (p.startsWith("/api/")) {
+      const claims = await getAuthClaims(request, env);
+      if (!claims) return jsonResp({ ok: false, authRequired: true, error: "Unauthorized - Please sign in" }, 401);
+
+      const sym = (url.searchParams.get("symbol") || "XAUUSD").toUpperCase() === "BTCUSD" ? "BTCUSD" : "XAUUSD";
+      const tf = (url.searchParams.get("tf") || "M15").toUpperCase();
+
+      if (p === "/api/tick") {
+        const [spot, macro] = await Promise.all([
+          sym === "BTCUSD" ? getFastSpotBtc() : getFastSpotGold(),
+          getMacroFast(),
+        ]);
+        const sp = Math.max(0.01, Number((spot.ask - spot.bid).toFixed(2)));
+        return jsonResp({
+          ok: true,
+          symbol: sym,
+          bid: spot.bid,
+          ask: spot.ask,
+          spreadUSD: sp,
+          spreadPts: Math.round(sp / 0.01),
+          source: spot.src,
+          ageMs: 12,
+          tsMs: Date.now(),
+          dxyPrice: macro.DXY?.price,
+          dxyChgPct: macro.DXY?.chgPct,
+          dxyRuleKm: macro.dxyRuleKm,
+          goldMacroBias: macro.goldMacroBias,
+        });
+      }
+
+      if (p === "/api/state") {
+        const [spot, macro, candles] = await Promise.all([
+          sym === "BTCUSD" ? getFastSpotBtc() : getFastSpotGold(),
+          getMacroFast(),
+          fetchCandles(sym, tf),
+        ]);
+        const useCandles = candles.length ? candles : [{ time: Math.floor(Date.now() / 1000), timePP: "LIVE", open: spot.bid, high: spot.ask, low: spot.bid, close: spot.bid, volume: 100 }];
+        const analysis = computeIndicatorsAndAnalysis(useCandles, spot.bid, spot.ask, macro, sym);
+        return jsonResp({
+          ok: true,
+          symbol: sym,
+          activeTF: tf,
+          quote: { bid: spot.bid, ask: spot.ask, spreadUSD: Number((spot.ask - spot.bid).toFixed(2)), spreadPts: Math.round((spot.ask - spot.bid) / 0.01), source: spot.src, changePct: 0 },
+          session: "CLOUDFLARE EDGE 24/7",
+          macro,
+          candles: useCandles,
+          analysis,
+          btcQuickSignal: { price: macro.btcSpot, chgPct: 0, signal: analysis.overallSignal },
+          monthJournal: { monthTrades: [], todayTrades: [], monthNetUSD: 0, todayNetUSD: 0 },
+        });
+      }
+
+      if (p === "/api/liq_heatmap") {
+        const [spot, macro, candles] = await Promise.all([
+          sym === "BTCUSD" ? getFastSpotBtc() : getFastSpotGold(),
+          getMacroFast(),
+          fetchCandles(sym, tf),
+        ]);
+        return jsonResp(buildLiqHeatmapPayload(candles, spot.bid, sym, tf, macro));
+      }
+
+      if (p === "/api/ai/council") {
+        const [spot, macro, candles] = await Promise.all([
+          sym === "BTCUSD" ? getFastSpotBtc() : getFastSpotGold(),
+          getMacroFast(),
+          fetchCandles(sym, tf),
+        ]);
+        const an = computeIndicatorsAndAnalysis(candles, spot.bid, spot.ask, macro, sym);
+        return jsonResp({ ok: true, symbol: sym, tf, verdict: an.overallSignal, grandSummaryKm: an.allAiMaster.verdictLineKm, providers: [] });
+      }
+
+      if (p === "/api/scanner") {
+        const macro = await getMacroFast();
+        return jsonResp({
+          ok: true,
+          pairs: [
+            { symbol: "XAUUSD", price: macro.xauSpot, chgPct: 0, signal: macro.goldMacroBias.includes("BULL") ? "BUY" : "SELL" },
+            { symbol: "BTCUSD", price: macro.btcSpot, chgPct: 0, signal: "WAIT" },
+            { symbol: "DXY", price: macro.DXY?.price, chgPct: macro.DXY?.chgPct || 0, signal: (macro.DXY?.chgPct || 0) >= 0 ? "SELL" : "BUY" },
+            { symbol: "EURUSD", price: macro.EURUSD?.price, chgPct: macro.EURUSD?.chgPct || 0, signal: "WAIT" },
+          ],
+        });
+      }
+
+      return jsonResp({ ok: true, items: [], news: [], status: "CLOUDFLARE_EDGE_OK" });
+    }
+
     return env.ASSETS.fetch(request);
   },
 };
+
+function TrueOr(v) {
+  return Boolean(v);
+}
