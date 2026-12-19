@@ -321,7 +321,7 @@ async function fetchJsonFast(url, timeoutMs = 3500) {
 
 async function getFastSpotGold() {
   const now = Date.now();
-  if (now - SPOT_XAU_CACHE.ts < 1200 && SPOT_XAU_CACHE.bid > 100) return SPOT_XAU_CACHE;
+  if (now - SPOT_XAU_CACHE.ts < 350 && SPOT_XAU_CACHE.bid > 100) return SPOT_XAU_CACHE;
   const [g, sq] = await Promise.all([
     fetchJsonFast("https://api.gold-api.com/price/XAU", 2200),
     fetchJsonFast("https://forex-data-feed.swissquote.com/public-quotes/bboquotes/instrument/XAU/USD", 2200),
@@ -344,7 +344,7 @@ async function getFastSpotGold() {
 
 async function getFastSpotBtc() {
   const now = Date.now();
-  if (now - SPOT_BTC_CACHE.ts < 1000 && SPOT_BTC_CACHE.bid > 1000) return SPOT_BTC_CACHE;
+  if (now - SPOT_BTC_CACHE.ts < 350 && SPOT_BTC_CACHE.bid > 1000) return SPOT_BTC_CACHE;
   const bn = await fetchJsonFast("https://api.binance.com/api/v3/ticker/bookTicker?symbol=BTCUSDT", 2000);
   if (bn?.bidPrice && Number(bn.bidPrice) > 1000) {
     const bid = Math.round(Number(bn.bidPrice) * 100) / 100;
