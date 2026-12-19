@@ -50,7 +50,7 @@ const PLAN_MAP = Object.fromEntries(PLAN_CATALOG.map((p) => [p.id, p]));
 const ADMIN_EMAILS = new Set(["sombatchhunheang@gmail.com", "smobatchhunheang@gmail.com"]);
 const REVOKED_EMAILS = new Set(["keooukdom082@gmail.com"]);
 const DEFAULT_ADMIN_HASH =
-  "pbkdf2_sha256:100000:baa71297598ed6d4aaf6fd91b515119f:d7e4a52c79a6b7befebe1737a93d9ecf21826addf920c42d43c040007e76aacc";
+  "pbkdf2_sha256:100000:b5be0cb21cd3dc54041b2b831326251f:25f1cb2808e713e26848bb89fdf7c9acff5b5e5b319bd9000baeec572af71160";
 
 const BUILTIN_USERS = {
   "ultra1@lirunexpro.com": {
