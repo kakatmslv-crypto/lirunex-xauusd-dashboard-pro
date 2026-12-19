@@ -2999,8 +2999,12 @@
           }
           if (document.getElementById("tab-liqmap")?.classList.contains("active")) {
             drawLiqHeatmapCanvas(state.liqMap);
+            renderAllHeatmapModules(state.liqMap);
           }
-          if (state.chartMode === "heatmap-only") renderPureHeatmapOnlyPane();
+          if (state.chartMode === "heatmap-only") {
+            renderPureHeatmapOnlyPane();
+            renderAllHeatmapModules(state.liqMap);
+          }
         }
       }
     } catch (_) {
@@ -4711,7 +4715,7 @@
     const nBars = Math.max(1, candles.length);
     const cellW = plotW / nBars;
 
-    const cacheKey = `${d.symbol}|${d.tf}|${curPrice.toFixed(2)}|${pal}|${state.liqBalloons !== false ? 1 : 0}|${startIdx}:${endIdx}|${pZoom.toFixed(2)}|${tw}x${th}|${d.updatedPP || ""}`;
+    const cacheKey = `${d.symbol}|${d.tf}|${pal}|${state.liqBalloons !== false ? 1 : 0}|${startIdx}:${endIdx}|${pZoom.toFixed(2)}|${tw}x${th}|${d.updatedPP || ""}`;
     if (!canvas._hmBaseCvs) canvas._hmBaseCvs = document.createElement("canvas");
     const baseCvs = canvas._hmBaseCvs;
     if (canvas._hmBaseKey === cacheKey && baseCvs.width === tw && baseCvs.height === th) {
@@ -4884,21 +4888,6 @@
         bctx.fillRect(histX, yTop + 0.5, bw, Math.max(1.5, yBot - yTop - 0.5));
       }
 
-      const yCur = Math.max(padT + 8, Math.min(padT + plotH - 8, yOf(Number(d.price || 0))));
-      bctx.setLineDash([3, 3]);
-      bctx.strokeStyle = "rgba(56, 189, 248, 0.85)";
-      bctx.lineWidth = 1.1;
-      bctx.beginPath();
-      bctx.moveTo(padL, yCur);
-      bctx.lineTo(padL + plotW, yCur);
-      bctx.stroke();
-      bctx.setLineDash([]);
-      bctx.fillStyle = "#0284c7";
-      bctx.fillRect(W - padR + (isMini ? 10 : 42), yCur - 8, isMini ? 48 : 66, 16);
-      bctx.fillStyle = "#ffffff";
-      bctx.font = isMini ? "bold 9px Consolas, monospace" : "bold 10px Consolas, monospace";
-      bctx.fillText(Number(d.price || 0).toFixed(2), W - padR + (isMini ? 12 : 45), yCur + 3);
-
       const markTarget = (clObj, color, prefix) => {
         if (!clObj) return;
         const yy = yOf(clObj.price);
@@ -4928,6 +4917,51 @@
 
       canvas._hmBaseKey = cacheKey;
       ctx.drawImage(baseCvs, 0, 0, W, H);
+    }
+
+    // Real-Time Live Forming Candle + Bookmap/CoinAnk Live Price Line & Dot (0.2ms overlay)
+    {
+      const yOfLive = (px) => padT + ((pMax - px) / pSpan) * plotH;
+      const lastC = candles[nBars - 1];
+      if (lastC && pan === 0) {
+        const cx = Math.round(padL + (nBars - 0.5) * cellW) + 0.5;
+        const bodyW = Math.max(2, Math.min(10, cellW * 0.56));
+        const yo = yOfLive(lastC.o), yc = yOfLive(curPrice), yh = yOfLive(Math.max(lastC.h, curPrice)), yl = yOfLive(Math.min(lastC.l, curPrice));
+        const bull = curPrice >= lastC.o;
+        ctx.strokeStyle = bull ? "#26a69a" : "#ef5350";
+        ctx.lineWidth = 1.25;
+        ctx.beginPath();
+        ctx.moveTo(cx, yh);
+        ctx.lineTo(cx, yl);
+        ctx.stroke();
+        ctx.fillStyle = bull ? "#26a69a" : "#ef5350";
+        ctx.fillRect(cx - bodyW * 0.5, Math.min(yo, yc), bodyW, Math.max(1.5, Math.abs(yc - yo)));
+      }
+      const yCur = Math.max(padT + 8, Math.min(padT + plotH - 8, yOfLive(curPrice)));
+      ctx.setLineDash([3, 3]);
+      ctx.strokeStyle = "rgba(56, 189, 248, 0.9)";
+      ctx.lineWidth = 1.15;
+      ctx.beginPath();
+      ctx.moveTo(padL, yCur);
+      ctx.lineTo(padL + plotW, yCur);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      if (pan === 0) {
+        const liveX = padL + (nBars - 0.5) * cellW;
+        ctx.fillStyle = "rgba(56, 189, 248, 0.28)";
+        ctx.beginPath();
+        ctx.arc(liveX, yCur, isMini ? 4.5 : 6.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#38bdf8";
+        ctx.beginPath();
+        ctx.arc(liveX, yCur, isMini ? 2.2 : 3.0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.fillStyle = "#0284c7";
+      ctx.fillRect(W - padR + (isMini ? 10 : 42), yCur - 8, isMini ? 48 : 66, 16);
+      ctx.fillStyle = "#ffffff";
+      ctx.font = isMini ? "bold 9px Consolas, monospace" : "bold 10px Consolas, monospace";
+      ctx.fillText(curPrice.toFixed(2), W - padR + (isMini ? 12 : 45), yCur + 3);
     }
 
     // Hover Crosshair + Real Price/Time Axis Readout Pills (Bookmap / TradingView style)
@@ -6945,6 +6979,11 @@
           fetchLiqHeatmap(false);
         }
       }, 15000);
+      setInterval(() => {
+        if (!document.hidden && state.authenticated && (state.chartMode === "heatmap-only" || document.getElementById("tab-liqmap")?.classList.contains("active"))) {
+          fetchLiqHeatmap(false);
+        }
+      }, 4000);
       setInterval(() => {
         if (state.authenticated) {
           fetchUsGoldNews(false);
