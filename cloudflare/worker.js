@@ -90,6 +90,7 @@ const AUTH_FAILS = new Map();
 let MACRO_CACHE = { ts: 0, data: null };
 let SPOT_XAU_CACHE = { ts: 0, bid: 0, ask: 0, src: "CACHE" };
 let SPOT_BTC_CACHE = { ts: 0, bid: 0, ask: 0, src: "CACHE" };
+let SPOT_ETH_CACHE = { ts: 0, bid: 0, ask: 0, src: "CACHE" };
 
 const enc = new TextEncoder();
 const dec = new TextDecoder();
@@ -361,6 +362,31 @@ async function getFastSpotBtc() {
   return SPOT_BTC_CACHE.bid > 1000 ? SPOT_BTC_CACHE : { ts: now, bid: 95000.0, ask: 95012.0, src: "CACHE" };
 }
 
+async function getFastSpotEth() {
+  const now = Date.now();
+  if (now - SPOT_ETH_CACHE.ts < 350 && SPOT_ETH_CACHE.bid > 100) return SPOT_ETH_CACHE;
+  const bn = await fetchJsonFast("https://api.binance.com/api/v3/ticker/bookTicker?symbol=ETHUSDT", 2000);
+  if (bn?.bidPrice && Number(bn.bidPrice) > 100) {
+    const bid = Math.round(Number(bn.bidPrice) * 100) / 100;
+    const ask = Math.round(Number(bn.askPrice || bid + 0.8) * 100) / 100;
+    SPOT_ETH_CACHE = { ts: now, bid, ask, src: "BINANCE_LIVE" };
+    return SPOT_ETH_CACHE;
+  }
+  const cb = await fetchJsonFast("https://api.coinbase.com/v2/prices/ETH-USD/spot", 2000);
+  if (cb?.data?.amount && Number(cb.data.amount) > 100) {
+    const px = Number(cb.data.amount);
+    SPOT_ETH_CACHE = { ts: now, bid: Math.round((px - 0.5) * 100) / 100, ask: Math.round((px + 0.5) * 100) / 100, src: "COINBASE_LIVE" };
+    return SPOT_ETH_CACHE;
+  }
+  return SPOT_ETH_CACHE.bid > 100 ? SPOT_ETH_CACHE : { ts: now, bid: 3200.0, ask: 3201.0, src: "CACHE" };
+}
+
+function getFastSpotForSymbol(sym) {
+  if (sym === "BTCUSD") return getFastSpotBtc();
+  if (sym === "ETHUSD") return getFastSpotEth();
+  return getFastSpotGold();
+}
+
 async function fetchYahooMeta(sym, decs = 3) {
   for (const h of ["query2.finance.yahoo.com", "query1.finance.yahoo.com"]) {
     const d = await fetchJsonFast(`https://${h}/v8/finance/chart/${encodeURIComponent(sym)}?interval=15m&range=1d`, 2500);
@@ -378,12 +404,13 @@ async function fetchYahooMeta(sym, decs = 3) {
 async function getMacroFast() {
   const now = Date.now();
   if (MACRO_CACHE.data && now - MACRO_CACHE.ts < 2000) return MACRO_CACHE.data;
-  const [DXY, US10Y, EURUSD, xau, btc] = await Promise.all([
+  const [DXY, US10Y, EURUSD, xau, btc, eth] = await Promise.all([
     fetchYahooMeta("DX-Y.NYB", 3),
     fetchYahooMeta("^TNX", 3),
     fetchYahooMeta("EURUSD=X", 4),
     getFastSpotGold(),
     getFastSpotBtc(),
+    getFastSpotEth(),
   ]);
   const dxyChg = Number(DXY.chgPct || 0);
   const usChg = Number(US10Y.chgPct || 0);
@@ -401,8 +428,10 @@ async function getMacroFast() {
     US10Y,
     EURUSD,
     BTC: { price: btc.bid, chgPct: 0 },
+    ETH: { price: eth.bid, chgPct: 0 },
     xauSpot: xau.bid,
     btcSpot: btc.bid,
+    ethSpot: eth.bid,
     goldMacroBias,
     dxyRuleKm,
   };
@@ -411,11 +440,12 @@ async function getMacroFast() {
 }
 
 async function fetchCandles(symbol, tf) {
-  const isBtc = String(symbol).toUpperCase() === "BTCUSD";
-  if (isBtc) {
+  const sUp = String(symbol).toUpperCase();
+  if (sUp === "BTCUSD" || sUp === "ETHUSD") {
     const ivMap = { M1: "1m", M5: "5m", M15: "15m", M30: "30m", H1: "1h", H4: "4h" };
     const iv = ivMap[tf] || "15m";
-    const rows = await fetchJsonFast(`https://api.binance.com/api/v3/klines?symbol=BTCUSDT&interval=${iv}&limit=120`, 3000);
+    const pair = sUp === "ETHUSD" ? "ETHUSDT" : "BTCUSDT";
+    const rows = await fetchJsonFast(`https://api.binance.com/api/v3/klines?symbol=${pair}&interval=${iv}&limit=120`, 3000);
     if (Array.isArray(rows) && rows.length > 10) {
       return rows.map((k) => {
         const dt = new Date(Number(k[0]) + 7 * 3600 * 1000);
@@ -494,7 +524,7 @@ function computeIndicatorsAndAnalysis(candles, bid, ask, macro, sym) {
   const hi50 = Math.max(...cs.slice(-50).map((c) => c.high));
   const lo50 = Math.min(...cs.slice(-50).map((c) => c.low));
   const poc = (hi50 + lo50 + bid) / 3;
-  const slDist = Math.max(sym === "BTCUSD" ? 180 : 3.5, atr * 1.5);
+  const slDist = Math.max(sym === "BTCUSD" ? 180 : (sym === "ETHUSD" ? 18 : 3.5), atr * 1.5);
 
   const buyPlan = {
     entryPrice: Number(ask.toFixed(2)),
@@ -634,7 +664,7 @@ function buildLiqHeatmapPayload(candles, price, sym, tf, macro) {
     tf,
     price,
     updatedPP: "CF EDGE LIVE",
-    venue: sym === "BTCUSD" ? "Binance + Bybit" : "COMEX + Spot",
+    venue: sym === "XAUUSD" ? "COMEX + Spot" : "Binance + Bybit",
     fundingPct: 0.01,
     openInterestM: 420.5,
     priceMin: pMin,
@@ -918,12 +948,13 @@ export default {
       const claims = await getAuthClaims(request, env);
       if (!claims) return jsonResp({ ok: false, authRequired: true, error: "Unauthorized - Please sign in" }, 401);
 
-      const sym = (url.searchParams.get("symbol") || "XAUUSD").toUpperCase() === "BTCUSD" ? "BTCUSD" : "XAUUSD";
+      const rawSym = (url.searchParams.get("symbol") || "XAUUSD").toUpperCase();
+      const sym = rawSym === "BTCUSD" ? "BTCUSD" : (rawSym === "ETHUSD" ? "ETHUSD" : "XAUUSD");
       const tf = (url.searchParams.get("tf") || "M15").toUpperCase();
 
       if (p === "/api/tick") {
         const [spot, macro] = await Promise.all([
-          sym === "BTCUSD" ? getFastSpotBtc() : getFastSpotGold(),
+          getFastSpotForSymbol(sym),
           getMacroFast(),
         ]);
         const sp = Math.max(0.01, Number((spot.ask - spot.bid).toFixed(2)));
@@ -946,7 +977,7 @@ export default {
 
       if (p === "/api/state") {
         const [spot, macro, candles] = await Promise.all([
-          sym === "BTCUSD" ? getFastSpotBtc() : getFastSpotGold(),
+          getFastSpotForSymbol(sym),
           getMacroFast(),
           fetchCandles(sym, tf),
         ]);
@@ -968,7 +999,7 @@ export default {
 
       if (p === "/api/liq_heatmap") {
         const [spot, macro, candles] = await Promise.all([
-          sym === "BTCUSD" ? getFastSpotBtc() : getFastSpotGold(),
+          getFastSpotForSymbol(sym),
           getMacroFast(),
           fetchCandles(sym, tf),
         ]);
@@ -977,7 +1008,7 @@ export default {
 
       if (p === "/api/ai/council") {
         const [spot, macro, candles] = await Promise.all([
-          sym === "BTCUSD" ? getFastSpotBtc() : getFastSpotGold(),
+          getFastSpotForSymbol(sym),
           getMacroFast(),
           fetchCandles(sym, tf),
         ]);
@@ -996,6 +1027,7 @@ export default {
           pairs: [
             { symbol: "XAUUSD", price: macro.xauSpot, chgPct: 0, signal: macro.goldMacroBias.includes("BULL") ? "BUY" : "SELL" },
             { symbol: "BTCUSD", price: macro.btcSpot, chgPct: 0, signal: "WAIT" },
+            { symbol: "ETHUSD", price: macro.ethSpot, chgPct: 0, signal: "WAIT" },
             { symbol: "DXY", price: macro.DXY?.price, chgPct: macro.DXY?.chgPct || 0, signal: (macro.DXY?.chgPct || 0) >= 0 ? "SELL" : "BUY" },
             { symbol: "EURUSD", price: macro.EURUSD?.price, chgPct: macro.EURUSD?.chgPct || 0, signal: "WAIT" },
           ],
