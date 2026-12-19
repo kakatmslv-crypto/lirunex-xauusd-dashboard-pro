@@ -17,7 +17,7 @@
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:image" content="https://lirunex-xauusd-dashboard-pro-kyci.vercel.app/assets/brand_banner.jpg" />
   <title>Lirunex XAUUSD Web Trading Dashboard Pro</title>
-  <link rel="stylesheet" href="styles.css?v=20261219eth" />
+  <link rel="stylesheet" href="styles.css?v=20261219ethnews" />
 </head>
 <body>
   <!-- Security Login & Membership Gate (7-Day Free Trial, PRO $15, ULTRA $30 • Google & Telegram) -->
@@ -620,6 +620,17 @@
               <button type="button" class="seg-btn" data-ncat="geo">&#x1F30D; ភូមិសាស្ត្រ / ប្រេង</button>
               <button type="button" class="seg-btn" data-ncat="fx">&#x1F4B5; DXY / Yield / FX</button>
               <button type="button" class="seg-btn" data-ncat="kh">&#x1F1F0;&#x1F1ED; កម្ពុជា / ASEAN</button>
+            </div>
+            <div id="eth-live-news-panel" class="allai-big-panel" style="margin:8px 0;border-color:rgba(56,189,248,0.45);">
+              <div class="allai-big-panel-hdr">
+                <span>&#x039E; REAL-TIME ETHEREUM (ETH) NEWS &amp; AI CATALYSTS</span>
+                <div style="display:flex;align-items:center;gap:6px;">
+                  <span id="eth-news-badge" class="badge badge-amber">SCANNING</span>
+                  <button id="btn-eth-news-refresh" type="button" class="mini-btn" style="padding:2px 8px;font-size:10px;color:#38bdf8;border-color:rgba(56,189,248,0.5);">&#x21bb; Refresh ETH</button>
+                </div>
+              </div>
+              <div id="eth-news-metrics" class="muted-small" style="margin:4px 0 6px;color:#e2e8f0;font-weight:700;">កំពុងទាញព័ត៌មាន ETH Real-Time...</div>
+              <div id="eth-news-list" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:6px;"></div>
             </div>
             <div class="news-grid">
               <div class="bt-table-wrap news-cal-wrap">
@@ -1916,6 +1927,6 @@
     <button type="button" data-mjump="history">&#x1F4DC; History</button>
   </nav>
 
-  <script src="app.js?v=20261219eth"></script>
+  <script src="app.js?v=20261219ethnews"></script>
 </body>
 </html>
