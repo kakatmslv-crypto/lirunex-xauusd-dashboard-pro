@@ -5651,6 +5651,7 @@
     document.querySelectorAll("#liq-sym-group [data-lsym]").forEach((b) => b.classList.remove("active"));
     btn.classList.add("active");
     state.liqSymbol = btn.dataset.lsym || "XAUUSD";
+    syncOriginalHeatmapLinks();
     fetchLiqHeatmap(false);
   });
   document.getElementById("liq-tf-group")?.addEventListener("click", (e) => {
@@ -5838,10 +5839,35 @@
   });
   document.getElementById("btn-hm1-full")?.addEventListener("click", openLiqMapStudio);
   function getCoinAnkOriginalUrl() {
-    const sym = (state.liqSym || state.activeSymbol || "XAUUSD").toUpperCase();
+    const sym = (state.liqSymbol || state.activeSymbol || "XAUUSD").toUpperCase();
     const pair = sym === "BTCUSD" ? "BTCUSDT" : "XAUUSDT";
     return `https://coinank.com/liqHeatMap/Binance/${pair}`;
   }
+  function openBtcOriginalHeatmapNow() {
+    state.liqSymbol = "BTCUSD";
+    document.querySelectorAll("#liq-sym-group [data-lsym]").forEach((b) => b.classList.toggle("active", b.dataset.lsym === "BTCUSD"));
+    toggleBtcProFullscreen(false);
+    const tabBtn = document.querySelector('.tab-btn[data-tab="liqmap"]');
+    if (tabBtn) tabBtn.click();
+    toggleLiqMapFullscreen(true);
+    const cvs = document.getElementById("liqmap-canvas");
+    const ifr = document.getElementById("liq-orig-iframe");
+    const btn = document.getElementById("btn-liq-orig-toggle");
+    if (ifr && cvs) {
+      ifr.classList.remove("hidden");
+      cvs.classList.add("hidden");
+      const url = "https://coinank.com/liqHeatMap/Binance/BTCUSDT";
+      if (ifr.src !== url) ifr.src = url;
+    }
+    if (btn) {
+      btn.classList.add("active");
+      btn.textContent = "🔥 Pro Heatmap";
+    }
+    syncOriginalHeatmapLinks();
+    fetchLiqHeatmap(false);
+  }
+  document.getElementById("btn-btc-orig-hm")?.addEventListener("click", openBtcOriginalHeatmapNow);
+  document.getElementById("btn-bp-orig-hm")?.addEventListener("click", openBtcOriginalHeatmapNow);
   function syncOriginalHeatmapLinks() {
     const url = getCoinAnkOriginalUrl();
     const ext1 = document.getElementById("btn-hm1-orig-ext");
