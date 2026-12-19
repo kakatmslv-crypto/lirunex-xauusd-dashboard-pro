@@ -7511,6 +7511,70 @@
     }
     window.requestAnimationFrame(_animPulseTick);
   }
+  // Sidebar Category Filter & Collapsible Cards
+  (function initSidebarOrganizer() {
+    const catBar = document.getElementById("sidebar-cat-bar");
+    const cards = Array.from(document.querySelectorAll(".sidebar > .card"));
+    if (!cards.length) return;
+
+    const CAT_KEY = "lirunex_sb_cat_v1";
+    const COLLAPSE_KEY = "lirunex_sb_collapsed_v1";
+
+    let savedCollapsed = {};
+    try {
+      savedCollapsed = JSON.parse(localStorage.getItem(COLLAPSE_KEY) || "{}") || {};
+    } catch {
+      savedCollapsed = {};
+    }
+
+    cards.forEach((card, idx) => {
+      const cardId = card.id || `sb-card-${idx}`;
+      if (savedCollapsed[cardId]) {
+        card.classList.add("sb-collapsed");
+      }
+      const hdr = card.querySelector(":scope > .card-hdr");
+      if (!hdr) return;
+      hdr.title = "ចុចដើម្បីបើក/បិទ (Click to collapse/expand)";
+      hdr.addEventListener("click", (e) => {
+        if (e.target.closest("button, input, select, label, a, textarea")) return;
+        const isCollapsed = card.classList.toggle("sb-collapsed");
+        savedCollapsed[cardId] = isCollapsed ? 1 : 0;
+        try {
+          localStorage.setItem(COLLAPSE_KEY, JSON.stringify(savedCollapsed));
+        } catch {}
+      });
+    });
+
+    function applySidebarFilter(filter) {
+      if (!catBar) return;
+      catBar.querySelectorAll(".sb-cat-btn").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.sbfilter === filter);
+      });
+      cards.forEach((card) => {
+        const cat = card.dataset.sbcat || "quant";
+        const hide = filter !== "all" && cat !== filter;
+        card.classList.toggle("sb-cat-hidden", hide);
+      });
+      try {
+        localStorage.setItem(CAT_KEY, filter);
+      } catch {}
+    }
+
+    if (catBar) {
+      catBar.addEventListener("click", (e) => {
+        const btn = e.target.closest(".sb-cat-btn");
+        if (!btn) return;
+        applySidebarFilter(btn.dataset.sbfilter || "all");
+      });
+      let initialCat = "all";
+      try {
+        initialCat = localStorage.getItem(CAT_KEY) || "all";
+      } catch {}
+      if (!["all", "ai", "trade", "quant"].includes(initialCat)) initialCat = "all";
+      applySidebarFilter(initialCat);
+    }
+  })();
+
   if (!window.matchMedia || !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
     window.requestAnimationFrame(_animPulseTick);
   }
