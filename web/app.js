@@ -3005,6 +3005,7 @@
             renderPureHeatmapOnlyPane();
             renderAllHeatmapModules(state.liqMap);
           }
+          drawTvHeatmapOverlay();
         }
       }
     } catch (_) {
@@ -5477,6 +5478,80 @@
     if (inlineCard && inlineCard.offsetParent !== null) renderLiqInlineMini(d);
     if (isHmOnly) renderPureHeatmapOnlyPane();
     if (isLiqTab || isHmOnly) renderAllHeatmapModules(d);
+    drawTvHeatmapOverlay();
+  }
+
+  function drawTvHeatmapOverlay() {
+    const cvs = document.getElementById("tv-heatmap-overlay");
+    if (!cvs) return;
+    if (state.tvHmOverlay === false) {
+      cvs.style.display = "none";
+      return;
+    }
+    const parent = cvs.parentElement;
+    if (!parent || parent.classList.contains("hidden") || parent.offsetParent === null) return;
+    cvs.style.display = "block";
+    const d = state.liqMap || buildFallbackLiqFromMarket(state.market);
+    if (!d || !Array.isArray(d.rows)) return;
+    const rect = cvs.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const W = Math.floor(rect.width), H = Math.floor(rect.height);
+    const tw = Math.floor(W * dpr), th = Math.floor(H * dpr);
+    if (cvs.width !== tw) cvs.width = tw;
+    if (cvs.height !== th) cvs.height = th;
+    const ctx = cvs.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+
+    const pMin = Number(d.priceMin || 0);
+    const pMax = Number(d.priceMax || 0);
+    const pSpan = Math.max(0.5, pMax - pMin);
+    const curPrice = Number(d.price || (pMin + pMax) * 0.5);
+    const yOf = (px) => 16 + ((pMax - px) / pSpan) * Math.max(40, H - 44);
+
+    // Translucent thermal liquidity bands over TradingView (non-blocking)
+    const rightMargin = 62;
+    const plotW = Math.max(60, W - rightMargin);
+    for (const r of d.rows) {
+      const inten = Number(r.intensity || 0);
+      if (inten < 0.28) continue;
+      const yTop = yOf(r.high);
+      const yBot = yOf(r.low);
+      if (yBot < 10 || yTop > H - 24) continue;
+      const ch = Math.max(2, yBot - yTop);
+      const isSell = Number(r.mid) > curPrice;
+      ctx.fillStyle = isSell
+        ? `rgba(245, 158, 11, ${Math.min(0.24, inten * 0.26)})`
+        : `rgba(16, 185, 129, ${Math.min(0.24, inten * 0.26)})`;
+      ctx.fillRect(0, yTop, plotW, ch);
+      // Right-edge depth bar
+      const bw = Math.max(3, inten * 42);
+      ctx.fillStyle = isSell ? "rgba(239, 68, 68, 0.72)" : "rgba(16, 185, 129, 0.72)";
+      ctx.fillRect(plotW - bw, yTop, bw, ch);
+    }
+
+    // Top-left compact BUY vs SELL + Heatmap AI pill on TradingView
+    const bs = calcHeatmapBuySellStats(d);
+    const hai = computeHeatmapAiAnalysis(d);
+    const pillW = Math.min(320, plotW - 16);
+    ctx.fillStyle = "rgba(7, 11, 22, 0.82)";
+    ctx.fillRect(52, 8, pillW, 30);
+    ctx.strokeStyle = hai.call === "BUY" ? "rgba(16, 185, 129, 0.65)" : (hai.call === "SELL" ? "rgba(239, 68, 68, 0.65)" : "rgba(250, 204, 21, 0.5)");
+    ctx.lineWidth = 1;
+    ctx.strokeRect(52, 8, pillW, 30);
+    ctx.font = "bold 9.5px Consolas, sans-serif";
+    ctx.fillStyle = "#34d399";
+    ctx.fillText(`🟢 BUY ${bs.buyPct}%`, 58, 20);
+    ctx.fillStyle = "#f87171";
+    ctx.fillText(`🔴 SELL ${bs.sellPct}%`, 128, 20);
+    ctx.fillStyle = hai.call === "BUY" ? "#34d399" : (hai.call === "SELL" ? "#f87171" : "#fde047");
+    ctx.fillText(`🧠 AI: ${hai.call} → $${hai.tp1.toFixed(2)}`, 204, 20);
+    const barW = pillW - 12, buyW = Math.round((barW * bs.buyPct) / 100);
+    ctx.fillStyle = "#10b981";
+    ctx.fillRect(58, 26, buyW, 3);
+    ctx.fillStyle = "#ef4444";
+    ctx.fillRect(58 + buyW, 26, barW - buyW, 3);
   }
 
   async function fetchLiqHeatmap(force = false) {
@@ -5697,6 +5772,15 @@
     if (state.liqMap) drawLiqHeatmapCanvas(state.liqMap);
   });
   document.getElementById("btn-hm1-refresh")?.addEventListener("click", () => fetchLiqHeatmap(true));
+  document.getElementById("btn-tv-hm-overlay")?.addEventListener("click", () => {
+    state.tvHmOverlay = state.tvHmOverlay === false ? true : false;
+    const btn = document.getElementById("btn-tv-hm-overlay");
+    if (btn) {
+      btn.classList.toggle("active", state.tvHmOverlay !== false);
+      btn.textContent = state.tvHmOverlay !== false ? "🔥 Heatmap TV: ON" : "🔥 Heatmap TV: OFF";
+    }
+    drawTvHeatmapOverlay();
+  });
   document.getElementById("btn-hm1-full")?.addEventListener("click", openLiqMapStudio);
   function getCoinAnkOriginalUrl() {
     const sym = (state.liqSym || state.activeSymbol || "XAUUSD").toUpperCase();
