@@ -2825,12 +2825,79 @@
     } catch (_) {}
   }
 
+  function renderLiveTapeDelta() {
+    const tape = state.liveTape || [];
+    const cvd = Number(state.liveTapeCvd || 0);
+    let buyVol = 0, sellVol = 0;
+    for (const t of tape) {
+      if (t.side === "BUY") buyVol += t.size;
+      else sellVol += t.size;
+    }
+    const totVol = Math.max(1, buyVol + sellVol);
+    const buyPct = Math.round((buyVol / totVol) * 100);
+    const sellPct = 100 - buyPct;
+    const verdictKm = buyPct >= 58
+      ? "🟢 Aggressive Buyers វាយលុក Tape (អ្នកទិញខ្លាំង)"
+      : (sellPct >= 58 ? "🔴 Aggressive Sellers ទម្លាក់ Tape (អ្នកលក់ខ្លាំង)" : "⚖️ Tape/Delta មានតុល្យភាព (Balanced)");
+
+    const cvdBadge = document.getElementById("hm-tape-cvd-badge");
+    if (cvdBadge) {
+      cvdBadge.textContent = `CVD: ${cvd >= 0 ? "+" : ""}${cvd} • BUY ${buyPct}%`;
+      cvdBadge.className = `badge ${cvd > 0 ? "badge-green" : (cvd < 0 ? "badge-red" : "badge-amber")}`;
+    }
+    const sumEl = document.getElementById("hm-tape-summary");
+    if (sumEl) {
+      sumEl.innerHTML = `<span class="${buyPct >= 55 ? "text-green" : (sellPct >= 55 ? "text-red" : "text-amber")}">${verdictKm}</span> • <span class="text-green">+${buyVol}</span> / <span class="text-red">-${sellVol}</span>`;
+    }
+    const listEl = document.getElementById("hm-tape-list");
+    if (listEl) {
+      listEl.innerHTML = tape.slice(-14).reverse().map((t) => {
+        const isB = t.side === "BUY";
+        return `<div style="display:flex;justify-content:space-between;padding:3px 6px;border-radius:4px;background:${isB ? "rgba(16,185,129,0.10)" : "rgba(239,68,68,0.10)"};border-left:2px solid ${isB ? "#10b981" : "#ef4444"};">
+          <span class="muted-small">${t.timePP}</span>
+          <strong class="${isB ? "text-green" : "text-red"}">${isB ? "🟢 BUY" : "🔴 SELL"} $${t.price.toFixed(2)}</strong>
+          <span>${isB ? "+" : "-"}${t.size}</span>
+          <span class="text-cyan">CVD ${t.cvd >= 0 ? "+" : ""}${t.cvd}</span>
+        </div>`;
+      }).join("");
+    }
+    const sideEl = document.getElementById("of-live-tape-feed");
+    if (sideEl) {
+      sideEl.innerHTML =
+        `<div style="display:flex;justify-content:space-between;font-weight:700;margin-bottom:2px;">` +
+          `<span class="text-cyan">⚡ TAPE/DELTA</span>` +
+          `<span class="${cvd >= 0 ? "text-green" : "text-red"}">CVD ${cvd >= 0 ? "+" : ""}${cvd} (${buyPct}%↑)</span>` +
+        `</div>` +
+        tape.slice(-4).reverse().map((t) => {
+          const isB = t.side === "BUY";
+          return `<div style="display:flex;justify-content:space-between;color:${isB ? "#6ee7b7" : "#fca5a5"};">` +
+            `<span>${t.timePP}</span><span>${isB ? "BUY" : "SELL"} $${t.price.toFixed(2)}</span><span>${isB ? "+" : "-"}${t.size}</span>` +
+          `</div>`;
+        }).join("");
+    }
+  }
+
   function pushMt5TickSample(bid, ask) {
     if (!bid || bid <= 0) return;
     const b = Number(bid);
     const a = Number(ask || bid);
+    const prev = state.tickHistory.length ? state.tickHistory[state.tickHistory.length - 1].b : b;
     state.tickHistory.push({ b, a, ts: Date.now() });
     if (state.tickHistory.length > 56) state.tickHistory.shift();
+
+    if (!state.liveTape) state.liveTape = [];
+    if (typeof state.liveTapeCvd !== "number") state.liveTapeCvd = 0;
+    const diff = b - prev;
+    if (Math.abs(diff) > 0 || state.liveTape.length === 0) {
+      const dir = diff >= 0 ? 1 : -1;
+      const size = Math.max(1, Math.min(50, Math.round(Math.abs(diff) * (b > 10000 ? 0.5 : 30)) || 1));
+      state.liveTapeCvd += dir * size;
+      const dt = new Date(Date.now() + 7 * 3600 * 1000);
+      const timePP = dt.toISOString().slice(11, 19);
+      state.liveTape.push({ timePP, price: b, side: dir > 0 ? "BUY" : "SELL", size, cvd: state.liveTapeCvd });
+      if (state.liveTape.length > 30) state.liveTape.shift();
+      renderLiveTapeDelta();
+    }
     drawMt5MiniTickChart();
   }
 
