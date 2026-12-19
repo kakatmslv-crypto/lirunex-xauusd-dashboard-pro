@@ -651,6 +651,136 @@ function buildLiqHeatmapPayload(candles, price, sym, tf, macro) {
   };
 }
 
+let BTC_AI_CACHE = { ts: 0, data: null };
+
+async function getBtcLiveAiAnalysis(tf = "M15") {
+  const now = Date.now();
+  if (BTC_AI_CACHE.data && now - BTC_AI_CACHE.ts < 8000) {
+    return BTC_AI_CACHE.data;
+  }
+  const [spot, macro, candles, t24, prem, fng] = await Promise.all([
+    getFastSpotBtc(),
+    getMacroFast(),
+    fetchCandles("BTCUSD", tf),
+    fetchJsonFast("https://api.binance.com/api/v3/ticker/24hr?symbol=BTCUSDT", 2200),
+    fetchJsonFast("https://fapi.binance.com/fapi/v1/premiumIndex?symbol=BTCUSDT", 2200),
+    fetchJsonFast("https://api.alternative.me/fng/?limit=1", 2200),
+  ]);
+  const price = Number(spot.bid || 95000);
+  const chg24 = Number(t24?.priceChangePercent || 0);
+  const volUsdM = Number(t24?.quoteVolume || 0) / 1e6;
+  const fundingPct = Number(prem?.lastFundingRate || 0) * 100;
+  const fngVal = Number(fng?.data?.[0]?.value || 50);
+  const fngCls = String(fng?.data?.[0]?.value_classification || "Neutral");
+  const dxyChg = Number(macro.DXY?.chgPct || 0);
+  const dxyPx = Number(macro.DXY?.price || 104);
+
+  const useCandles = candles.length ? candles : [{ time: Math.floor(now / 1000), open: price, high: price + 50, low: price - 50, close: price, volume: 100 }];
+  const an = computeIndicatorsAndAnalysis(useCandles, price, spot.ask || price + 10, macro, "BTCUSD");
+
+  let score = 0;
+  const factors = [];
+
+  const dxyImpact = dxyChg <= -0.1 ? "BULLISH" : (dxyChg >= 0.1 ? "BEARISH" : "NEUTRAL");
+  if (dxyImpact === "BULLISH") score += 18;
+  else if (dxyImpact === "BEARISH") score -= 18;
+  factors.push({
+    name: "💵 US Dollar (DXY) & Fed Liquidity",
+    val: `${dxyPx.toFixed(2)} (${dxyChg >= 0 ? "+" : ""}${dxyChg.toFixed(2)}%)`,
+    impact: dxyImpact,
+    detailKm: dxyImpact === "BULLISH"
+      ? "ដុល្លារ DXY ចុះ ⇒ លុយហូរចូល Crypto/BTC (ជួយ BTC ឡើង)"
+      : (dxyImpact === "BEARISH" ? "ដុល្លារ DXY ឡើង ⇒ សម្ពាធទាញ BTC ចុះ" : "DXY ស្ងប់ស្ងាត់ មិនទាន់មានសម្ពាធខ្លាំង"),
+  });
+
+  const fundImpact = fundingPct < -0.005 ? "BULLISH" : (fundingPct > 0.025 ? "BEARISH" : "NEUTRAL");
+  if (fundImpact === "BULLISH") score += 16;
+  else if (fundImpact === "BEARISH") score -= 16;
+  factors.push({
+    name: "⚡ Futures Funding Rate (8h)",
+    val: `${fundingPct >= 0 ? "+" : ""}${fundingPct.toFixed(4)}%`,
+    impact: fundImpact,
+    detailKm: fundImpact === "BULLISH"
+      ? "Funding អវិជ្ជមាន (Short ច្រើន) ⇒ មានឱកាស Short Squeeze អូសឡើង"
+      : (fundImpact === "BEARISH" ? "Funding ខ្ពស់ (Long ពេញផ្សារ) ⇒ ប្រយ័ត្នម្ចាស់ផ្សារទម្លាក់កៀរ Long" : "Funding ធម្មតា (0.00% - 0.02%) ទីផ្សារមានតុល្យភាព"),
+  });
+
+  const fngImpact = fngVal <= 30 ? "BULLISH" : (fngVal >= 72 ? "BEARISH" : "NEUTRAL");
+  if (fngImpact === "BULLISH") score += 12;
+  else if (fngImpact === "BEARISH") score -= 10;
+  factors.push({
+    name: "😱 Crypto Fear & Greed Index",
+    val: `${fngVal}/100 (${fngCls})`,
+    impact: fngImpact,
+    detailKm: fngImpact === "BULLISH"
+      ? "ទីផ្សារភ័យខ្លាចខ្លាំង ⇒ ត្រីឆ្លាម (Whales) តែងប្រមូលទិញនៅបាត"
+      : (fngImpact === "BEARISH" ? "លោភលន់ខ្លាំង (Greed) ⇒ ប្រយ័ត្នការលក់យកចំណេញ (Correction)" : "អារម្មណ៍ទីផ្សារមធ្យម តាមដាន Volume ផ្ទាល់"),
+  });
+
+  const momImpact = chg24 >= 1.2 ? "BULLISH" : (chg24 <= -1.2 ? "BEARISH" : "NEUTRAL");
+  if (momImpact === "BULLISH") score += 18;
+  else if (momImpact === "BEARISH") score -= 18;
+  factors.push({
+    name: "📊 24h Momentum & Binance Volume",
+    val: `${chg24 >= 0 ? "+" : ""}${chg24.toFixed(2)}% • $${volUsdM.toFixed(0)}M`,
+    impact: momImpact,
+    detailKm: momImpact === "BULLISH"
+      ? "កម្លាំងទិញ 24h ខ្លាំង + Volume ហូរចូលច្រើន គាំទ្រនិន្នាការឡើង"
+      : (momImpact === "BEARISH" ? "សម្ពាធលក់ 24h ខ្លាំង + ទំនោរចុះ" : "ចលនា 24h Sideway កំពុងរង់ចាំ Breakout"),
+  });
+
+  const techBias = an.aiDual?.upPct >= 55 ? "BULLISH" : (an.aiDual?.dnPct >= 55 ? "BEARISH" : "NEUTRAL");
+  if (techBias === "BULLISH") score += 22;
+  else if (techBias === "BEARISH") score -= 22;
+  factors.push({
+    name: `🤖 AI Order Flow & Structure (${tf})`,
+    val: `UP ${an.aiDual?.upPct || 50}% / DN ${an.aiDual?.dnPct || 50}%`,
+    impact: techBias,
+    detailKm: an.allAiMaster?.verdictLineKm || "AI កំពុងវិភាគរចនាសម្ព័ន្ធទៀន & Order Flow",
+  });
+
+  const upPct = Math.max(12, Math.min(88, Math.round(50 + score * 0.45)));
+  const dnPct = 100 - upPct;
+  const verdict = upPct >= 56 ? "BUY" : (dnPct >= 56 ? "SELL" : "WAIT");
+  const atr = Math.max(120, Number(an.atr || price * 0.006));
+  const entry = price;
+  const sl = verdict === "SELL" ? entry + atr * 1.4 : entry - atr * 1.4;
+  const tp1 = verdict === "SELL" ? entry - atr * 1.6 : entry + atr * 1.6;
+  const tp2 = verdict === "SELL" ? entry - atr * 2.8 : entry + atr * 2.8;
+  const tp3 = verdict === "SELL" ? entry - atr * 4.2 : entry + atr * 4.2;
+
+  const summaryKm = verdict === "BUY"
+    ? `🟢 AI វិភាគ BTC ទំនោរឡើង (${upPct}%): កត្តា Macro/Order Flow គាំទ្រទិញ — Entry $${entry.toFixed(2)} | SL $${sl.toFixed(2)} | TP1 $${tp1.toFixed(2)}`
+    : (verdict === "SELL"
+      ? `🔴 AI វិភាគ BTC ទំនោរចុះ (${dnPct}%): សម្ពាធលក់/DXY ទាញចុះ — Entry $${entry.toFixed(2)} | SL $${sl.toFixed(2)} | TP1 $${tp1.toFixed(2)}`
+      : `🟡 AI វិភាគ BTC ស្មើគ្នា (UP ${upPct}% / DN ${dnPct}%): រង់ចាំ Breakout ពីតំបន់ $${entry.toFixed(2)}`);
+
+  const out = {
+    ok: true,
+    symbol: "BTCUSD",
+    tf,
+    price,
+    chg24Pct: chg24,
+    volUsdM,
+    fundingPct,
+    fngVal,
+    fngCls,
+    verdict,
+    upPct,
+    dnPct,
+    entry,
+    sl,
+    tp1,
+    tp2,
+    tp3,
+    summaryKm,
+    factors,
+    updatedAt: new Date(now).toISOString(),
+  };
+  BTC_AI_CACHE = { ts: now, data: out };
+  return out;
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -853,6 +983,10 @@ export default {
         ]);
         const an = computeIndicatorsAndAnalysis(candles, spot.bid, spot.ask, macro, sym);
         return jsonResp({ ok: true, symbol: sym, tf, verdict: an.overallSignal, grandSummaryKm: an.allAiMaster.verdictLineKm, providers: [] });
+      }
+
+      if (p === "/api/btc_live_ai") {
+        return jsonResp(await getBtcLiveAiAnalysis(tf));
       }
 
       if (p === "/api/scanner") {
