@@ -2911,7 +2911,7 @@
   }
 
   async function fetchFastTick() {
-    if (!state.authenticated || state.isFetchingTick || state.replay.active) return;
+    if (document.hidden || !state.authenticated || state.isFetchingTick || state.replay.active) return;
     state.isFetchingTick = true;
     const tReq = performance.now();
     try {
@@ -3004,7 +3004,7 @@
   }
 
   async function fetchMarket() {
-    if (state.isFetchingMarket || state.replay.active) return;
+    if (document.hidden || !state.authenticated || state.isFetchingMarket || state.replay.active) return;
     state.isFetchingMarket = true;
     try {
       const o = state.options;
@@ -5945,9 +5945,9 @@
   function restartMarketTimer() {
     if (state.marketTimerId) clearInterval(state.marketTimerId);
     if (state.fastTickTimerId) clearInterval(state.fastTickTimerId);
-    const baseMs = Number(state.options.pollMs || 250);
-    const tickMs = Math.max(200, Math.min(1000, baseMs <= 1000 ? 250 : baseMs));
-    const deepMs = Math.max(900, Math.min(10000, baseMs < 800 ? 1000 : baseMs));
+    const baseMs = Number(state.options.pollMs || 550);
+    const tickMs = Math.max(450, Math.min(1500, baseMs <= 1000 ? 550 : baseMs));
+    const deepMs = Math.max(1800, Math.min(10000, baseMs < 1500 ? 2200 : baseMs));
     state.fastTickTimerId = setInterval(fetchFastTick, tickMs);
     state.marketTimerId = setInterval(fetchMarket, deepMs);
   }
@@ -6930,24 +6930,25 @@
       state.authBooted = true;
       addLog(`Authenticated session started (${state.authEmail} • ${userObj?.planLabel || "ACTIVE"}).`, "ok");
       updateClocksAndKillzone();
-      setInterval(updateClocksAndKillzone, 1000);
+      setInterval(() => { if (!document.hidden) updateClocksAndKillzone(); }, 1000);
       setInterval(() => {
-        if (state.authenticated) {
+        if (!document.hidden && state.authenticated) {
           fetchScanner(false);
           fetchLiqHeatmap(false);
         }
-      }, 15000);
+      }, 25000);
       setInterval(() => {
-        if (state.authenticated) {
+        if (!document.hidden && state.authenticated) {
           fetchUsGoldNews(false);
           fetchGoldInsiderIntel(false);
         }
-      }, 60000);
-      setInterval(() => { if (state.authenticated) fetchTelegramStatus(); }, 10000);
+      }, 90000);
+      setInterval(() => { if (!document.hidden && state.authenticated) fetchTelegramStatus(); }, 20000);
       setInterval(() => {
+        if (document.hidden) return;
         const bpPane = document.getElementById("tab-btcpro");
         if (state.authenticated && bpPane && bpPane.classList.contains("active")) fetchCryptoBtcAnalytics(false);
-      }, 15000);
+      }, 25000);
     }
   }
 
@@ -7479,35 +7480,31 @@
     if (e.target === tvCopyModal) tvCopyModal.classList.add("hidden");
   });
 
-  // Smooth ~30fps Canvas Live Pulse & Spring Bid/Ask Glide Loop
+  // Throttled Canvas Live Pulse (avoids 60fps idle CPU/GPU drain)
   let _lastAnimTs = 0;
   function _animPulseTick(ts) {
-    if (state.market && state.market.quote) {
-      const tb = Number(state.market.quote.bid || 0);
-      const ta = Number(state.market.quote.ask || tb);
-      if (tb > 0) {
-        state.smoothBid = (state.smoothBid == null || Math.abs(tb - state.smoothBid) > 30)
-          ? tb
-          : state.smoothBid + (tb - state.smoothBid) * 0.35;
-        state.smoothAsk = (state.smoothAsk == null || Math.abs(ta - state.smoothAsk) > 30)
-          ? ta
-          : state.smoothAsk + (ta - state.smoothAsk) * 0.35;
-      }
-    }
     if (
+      state.authenticated &&
       state.fxEnabled &&
       !document.hidden &&
       state.market &&
       state.chartMode !== "tradingview" &&
-      state.chartMode !== "mt5" &&
       !state.isDraggingChart &&
       !state.drawDraft &&
       state.panOffset === 0 &&
-      ts - _lastAnimTs >= 110
+      ts - _lastAnimTs >= 260
     ) {
       _lastAnimTs = ts;
-      if (state.chartMode !== "heatmap-only") drawChart();
-      drawMt5MiniTickChart();
+      if (state.market.quote) {
+        const tb = Number(state.market.quote.bid || 0);
+        const ta = Number(state.market.quote.ask || tb);
+        if (tb > 0) {
+          state.smoothBid = tb;
+          state.smoothAsk = ta;
+        }
+      }
+      if (state.chartMode !== "mt5" && state.chartMode !== "heatmap-only") drawChart();
+      if (state.chartMode === "mt5" || state.chartMode === "mt5-heatmap") drawMt5MiniTickChart();
     }
     window.requestAnimationFrame(_animPulseTick);
   }
