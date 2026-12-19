@@ -6230,12 +6230,79 @@
     });
   });
 
+  async function fetchEthLiveNews(force = false) {
+    const badge = document.getElementById("eth-news-badge");
+    const metEl = document.getElementById("eth-news-metrics");
+    const listEl = document.getElementById("eth-news-list");
+    if (!metEl || !listEl) return;
+    let d = null;
+    try {
+      const res = await fetch(`/api/eth_live_news?force=${force ? 1 : 0}`);
+      if (res.ok) {
+        const j = await res.json();
+        if (j && j.symbol === "ETHUSD" && Array.isArray(j.headlines)) d = j;
+      }
+    } catch (_) {}
+    if (!d) {
+      try {
+        const [tRes, nRes] = await Promise.all([
+          fetch("https://api.binance.com/api/v3/ticker/24hr?symbol=ETHUSDT"),
+          fetch("https://min-api.cryptocompare.com/data/v2/news/?categories=ETH,Ethereum&lang=EN"),
+        ]);
+        const t24 = tRes.ok ? await tRes.json() : {};
+        const cc = nRes.ok ? await nRes.json() : {};
+        const px = Number(t24.lastPrice || state.market?.macro?.ethSpot || 3200);
+        const chg = Number(t24.priceChangePercent || 0);
+        const volM = Number(t24.quoteVolume || 0) / 1e6;
+        d = {
+          price: px,
+          chg24Pct: chg,
+          volUsdM: volM,
+          fundingPct: 0,
+          verdict: chg >= 1 ? "BUY" : (chg <= -1 ? "SELL" : "WAIT"),
+          upPct: chg >= 1 ? 62 : (chg <= -1 ? 38 : 50),
+          dnPct: chg >= 1 ? 38 : (chg <= -1 ? 62 : 50),
+          summaryKm: `⚡ ETH Live $${px.toFixed(2)} (${chg >= 0 ? "+" : ""}${chg.toFixed(2)}%) • Vol $${volM.toFixed(0)}M`,
+          headlines: (cc.Data || []).slice(0, 8).map((it) => ({
+            title: it.title || "",
+            source: it.source_info?.name || it.source || "CryptoNews",
+            url: it.url || "#",
+            timePP: new Date((it.published_on || 0) * 1000).toTimeString().slice(0, 5),
+            impact: "NEUTRAL",
+          })),
+        };
+      } catch (_) {}
+    }
+    if (!d) return;
+    if (badge) {
+      badge.textContent = d.verdict === "BUY" ? `🟢 BULL ${d.upPct}%` : (d.verdict === "SELL" ? `🔴 BEAR ${d.dnPct}%` : `🟡 NEUTRAL`);
+      badge.className = `badge ${d.verdict === "BUY" ? "badge-green" : (d.verdict === "SELL" ? "badge-red" : "badge-amber")}`;
+    }
+    metEl.innerHTML =
+      `<span class="text-gold">Ξ ETH $${Number(d.price || 0).toFixed(2)}</span> • ` +
+      `<span class="${Number(d.chg24Pct) >= 0 ? "text-green" : "text-red"}">${Number(d.chg24Pct) >= 0 ? "+" : ""}${Number(d.chg24Pct || 0).toFixed(2)}%</span> • ` +
+      `<span class="text-cyan">Vol $${Number(d.volUsdM || 0).toFixed(0)}M</span> • ` +
+      `<span>Fund ${Number(d.fundingPct || 0) >= 0 ? "+" : ""}${Number(d.fundingPct || 0).toFixed(4)}%</span> • ` +
+      `<span class="text-amber">${escapeHtml(d.summaryKm || "")}</span>`;
+    listEl.innerHTML = (d.headlines || []).length
+      ? d.headlines.map((h) => {
+          const ic = h.impact === "BULLISH" ? "🟢" : (h.impact === "BEARISH" ? "🔴" : "🟡");
+          return `<a href="${escapeHtml(h.url)}" target="_blank" rel="noopener noreferrer" style="display:block;text-decoration:none;background:#0b1120;border:1px solid rgba(56,189,248,0.22);border-radius:6px;padding:6px 8px;color:#e2e8f0;">
+            <div style="font-size:10.5px;font-weight:700;line-height:1.35;">${ic} ${escapeHtml(h.title)}</div>
+            <div style="font-size:9.5px;color:#94a3b8;margin-top:3px;">${escapeHtml(h.source)} • ${escapeHtml(h.timePP || "")} (PP +07)</div>
+          </a>`;
+        }).join("")
+      : `<div class="muted-small">គ្មានព័ត៌មាន ETH ថ្មីៗ</div>`;
+  }
+
+  document.getElementById("btn-eth-news-refresh")?.addEventListener("click", () => fetchEthLiveNews(true));
   if (els.btnOpenNews) {
     els.btnOpenNews.addEventListener("click", () => {
       const tabBtn = document.querySelector('.tab-btn[data-tab="news"]');
       if (tabBtn) tabBtn.click();
       document.querySelector(".ledger-panel")?.scrollIntoView({ behavior: "smooth", block: "nearest" });
       fetchUsGoldNews(false);
+      fetchEthLiveNews(false);
     });
   }
   els.chkHeatmap?.addEventListener("change", drawChart);
@@ -7449,6 +7516,7 @@
     fetchMarket();
     fetchScanner(false);
     fetchUsGoldNews(false);
+    fetchEthLiveNews(false);
     fetchGoldInsiderIntel(false);
     fetchTelegramStatus();
     fetchCryptoBtcAnalytics(false);
@@ -7472,11 +7540,18 @@
         }
       }, 4000);
       setInterval(() => {
-        if (state.authenticated) {
+        if (!document.hidden && state.authenticated) {
           fetchUsGoldNews(false);
+          fetchEthLiveNews(false);
           fetchGoldInsiderIntel(false);
         }
       }, 60000);
+      setInterval(() => {
+        const newsPane = document.getElementById("tab-news");
+        if (!document.hidden && state.authenticated && ((newsPane && newsPane.classList.contains("active")) || state.activeSymbol === "ETHUSD")) {
+          fetchEthLiveNews(false);
+        }
+      }, 20000);
       setInterval(() => { if (state.authenticated) fetchTelegramStatus(); }, 10000);
       setInterval(() => {
         const bpPane = document.getElementById("tab-btcpro");
