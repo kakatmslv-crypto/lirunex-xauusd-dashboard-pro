@@ -17,7 +17,7 @@
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:image" content="https://lirunex-xauusd-dashboard-pro-kyci.vercel.app/assets/brand_banner.jpg" />
   <title>Lirunex XAUUSD Web Trading Dashboard Pro</title>
-  <link rel="stylesheet" href="styles.css?v=20261219tickhm" />
+  <link rel="stylesheet" href="styles.css?v=20261219tapedelta" />
 </head>
 <body>
   <!-- Security Login & Membership Gate (7-Day Free Trial, PRO $15, ULTRA $30 • Google & Telegram) -->
@@ -1370,6 +1370,15 @@
                   <div id="hm-dom-ladder" class="hm-dom-ladder"></div>
                 </div>
 
+                <div class="allai-big-panel" id="tape-delta-panel">
+                  <div class="allai-big-panel-hdr">
+                    <span>&#x26A1; LIVE TAPE / DELTA / ORDER FLOW (Time &amp; Sales)</span>
+                    <span id="hm-tape-cvd-badge" class="badge badge-amber">CVD: 0</span>
+                  </div>
+                  <div id="hm-tape-summary" class="muted-small" style="margin:4px 0 6px;font-weight:700;color:#e2e8f0;">កំពុងចាប់ Tape &amp; Delta Order Flow...</div>
+                  <div id="hm-tape-list" style="max-height:210px;overflow-y:auto;display:flex;flex-direction:column;gap:3px;font-family:Consolas,monospace;font-size:11px;"></div>
+                </div>
+
                 <div class="allai-big-panel">
                   <div class="allai-big-panel-hdr">
                     <span>&#x26A1; LEVERAGE LIQUIDATION TIERS (100x / 50x / 25x / 20x / 10x)</span>
@@ -1732,6 +1741,7 @@
             <div><span>Tape / VA Pos</span><strong id="of-pos">---</strong></div>
           </div>
           <div id="of-heatmap-zones" class="of-hm-zones">កំពុងស្កេនតំបន់ Heatmap អ្នកទិញ &amp; លក់...</div>
+          <div id="of-live-tape-feed" style="margin-top:6px;border-top:1px solid rgba(148,163,184,0.18);padding-top:5px;font-family:Consolas,monospace;font-size:10.5px;display:flex;flex-direction:column;gap:2px;"></div>
         </div>
 
         <!-- Risk & Pre-Trade Validation -->
@@ -1930,6 +1940,6 @@
     <button type="button" data-mjump="history">&#x1F4DC; History</button>
   </nav>
 
-  <script src="app.js?v=20261219tickhm"></script>
+  <script src="app.js?v=20261219tapedelta"></script>
 </body>
 </html>
