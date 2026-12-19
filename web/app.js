@@ -2904,7 +2904,7 @@
   }
 
   async function fetchFastTick() {
-    if (!state.authenticated || state.isFetchingTick || state.replay.active) return;
+    if (document.hidden || !state.authenticated || state.isFetchingTick || state.replay.active) return;
     state.isFetchingTick = true;
     const tReq = performance.now();
     try {
@@ -2982,13 +2982,26 @@
         });
       }
       if (changed) {
-        drawChart();
-        const liqMini = document.getElementById("liq-mini-canvas");
-        if (liqMini && state.liqMap) {
+        if (state.chartMode !== "heatmap-only") drawChart();
+        if (state.chartMode === "mt5" || state.chartMode === "mt5-heatmap") drawMt5MiniTickChart();
+        if (state.liqMap) {
           state.liqMap.price = m.quote.bid;
-          drawLiqHeatmapCanvas(state.liqMap, null, liqMini, 205);
+          if (Array.isArray(state.liqMap.candles) && state.liqMap.candles.length) {
+            const lhc = state.liqMap.candles[state.liqMap.candles.length - 1];
+            lhc.c = m.quote.bid;
+            if (m.quote.bid > lhc.h) lhc.h = m.quote.bid;
+            if (m.quote.bid < lhc.l) lhc.l = m.quote.bid;
+          }
+          const liqMini = document.getElementById("liq-mini-canvas");
+          const liqCard = document.getElementById("liq-inline-card");
+          if (liqMini && liqCard && liqCard.offsetParent !== null) {
+            drawLiqHeatmapCanvas(state.liqMap, null, liqMini, 205);
+          }
+          if (document.getElementById("tab-liqmap")?.classList.contains("active")) {
+            drawLiqHeatmapCanvas(state.liqMap);
+          }
+          if (state.chartMode === "heatmap-only") renderPureHeatmapOnlyPane();
         }
-        if (state.chartMode === "heatmap-only") renderPureHeatmapOnlyPane();
       }
     } catch (_) {
     } finally {
