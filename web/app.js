@@ -2957,16 +2957,12 @@
       if (els.spread) els.spread.textContent = `${m.quote.spreadPts} pts ($${m.quote.spreadUSD.toFixed(2)})`;
       pushMt5TickSample(m.quote.bid, m.quote.ask);
       if (changed) {
-        const clsFlash = dirUp ? "tick-up-flash" : "tick-down-flash";
         [els.bid, els.ask].forEach((el) => {
           if (!el) return;
           el.classList.remove("tick-up-flash", "tick-down-flash");
-          void el.offsetWidth;
-          el.classList.add(clsFlash);
           const qBox = el.closest(".quote-box");
           if (qBox) {
             qBox.classList.remove("tick-up", "tick-down");
-            void qBox.offsetWidth;
             qBox.classList.add(dirUp ? "tick-up" : "tick-down");
           }
         });
@@ -4662,12 +4658,13 @@
     if (!canvas || !d || !Array.isArray(d.rows) || !Array.isArray(d.candles)) return;
     const rect = canvas.parentElement.getBoundingClientRect();
     if (!rect.width) return;
-    const dpr = window.devicePixelRatio || 1;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
     const isDynamic = fixedH === null;
     const W = Math.max(240, Math.floor(rect.width - (fixedH !== null && fixedH < 300 ? 6 : (isDynamic ? 2 : 12))));
     const H = isDynamic ? Math.max(260, Math.floor(canvas.getBoundingClientRect().height || rect.height - 32)) : fixedH;
-    canvas.width = Math.floor(W * dpr);
-    canvas.height = Math.floor(H * dpr);
+    const tw = Math.floor(W * dpr), th = Math.floor(H * dpr);
+    if (canvas.width !== tw) canvas.width = tw;
+    if (canvas.height !== th) canvas.height = th;
     if (!isDynamic) {
       canvas.style.width = `${W}px`;
       canvas.style.height = `${H}px`;
@@ -4677,31 +4674,12 @@
 
     const isMini = H < 280;
     const pal = state.liqPalette || "viridis";
-    const bgMap = { plasma: "#04030c", bookmap: "#03060c", inferno: "#060306", viridis: "#04060e" };
-    ctx.fillStyle = bgMap[pal] || "#04060e";
-    ctx.fillRect(0, 0, W, H);
-
     const padL = isMini ? 16 : 32;
     const padR = isMini ? 62 : 114;
     const padT = isMini ? 10 : 16;
     const padB = isMini ? 16 : 24;
     const plotW = Math.max(80, W - padL - padR);
     const plotH = Math.max(60, H - padT - padB);
-
-    // Left Colorbar Scale (smooth vertical gradient)
-    const cbGrad = ctx.createLinearGradient(0, padT, 0, padT + plotH);
-    for (let s = 0; s <= 10; s++) {
-      cbGrad.addColorStop(s / 10, _liqHeatColor(1 - s / 10, pal));
-    }
-    ctx.fillStyle = cbGrad;
-    ctx.fillRect(isMini ? 4 : 8, padT, isMini ? 6 : 9, plotH);
-    if (!isMini) {
-      ctx.fillStyle = "#64748b";
-      ctx.font = "9px Consolas, monospace";
-      ctx.fillText("HIGH", 3, padT + 8);
-      ctx.fillText("LOW", 5, padT + plotH - 2);
-    }
-
     const rawPMin = Number(d.priceMin);
     const rawPMax = Number(d.priceMax);
     const allCandles = d.candles || [];
@@ -4712,7 +4690,6 @@
     const endIdx = totalBars - pan;
     const startIdx = Math.max(0, endIdx - visBars);
     const candles = allCandles.slice(startIdx, endIdx);
-
     const pZoom = isMini ? 1.0 : Math.max(0.55, Math.min(3.5, Number(state.liqPriceZoom || 1.0)));
     const rawSpan = Math.max(0.5, rawPMax - rawPMin);
     const visCenter = candles.length
@@ -4725,206 +4702,228 @@
     const pMax = pZoom === 1.0 ? rawPMax : (pCenter + halfSpan);
     if (!isMini) state.lastLiqView = { pMin, pMax };
     const pSpan = Math.max(0.5, pMax - pMin);
-    const yOf = (px) => padT + ((pMax - px) / pSpan) * plotH;
-
-    const rows = d.rows;
     const nBars = Math.max(1, candles.length);
     const cellW = plotW / nBars;
 
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(padL, padT, plotW, plotH);
-    ctx.clip();
+    const cacheKey = `${d.symbol}|${d.tf}|${curPrice.toFixed(2)}|${pal}|${state.liqBalloons !== false ? 1 : 0}|${startIdx}:${endIdx}|${pZoom.toFixed(2)}|${tw}x${th}|${d.updatedPP || ""}`;
+    if (!canvas._hmBaseCvs) canvas._hmBaseCvs = document.createElement("canvas");
+    const baseCvs = canvas._hmBaseCvs;
+    if (canvas._hmBaseKey === cacheKey && baseCvs.width === tw && baseCvs.height === th) {
+      ctx.drawImage(baseCvs, 0, 0, W, H);
+    } else {
+      if (baseCvs.width !== tw) baseCvs.width = tw;
+      if (baseCvs.height !== th) baseCvs.height = th;
+      const bctx = baseCvs.getContext("2d");
+      bctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const yOf = (px) => padT + ((pMax - px) / pSpan) * plotH;
+      const rows = d.rows;
 
-    // 1. Silky Smooth Bookmap / CoinAnk Thermal Liquidity Bands + Crisp Resting-Order Core Streaks
-    ctx.save();
-    try { ctx.filter = isMini ? "blur(1.2px)" : "blur(2.0px)"; } catch (_) {}
-    for (const r of rows) {
-      const yTop = yOf(r.high);
-      const yBot = yOf(r.low);
-      if (yBot < padT || yTop > padT + plotH) continue;
-      const ch = Math.max(2, yBot - yTop);
-      const bh = r.barHeats || [];
-      for (let i = 0; i < nBars; i++) {
-        const hv = Number(bh[startIdx + i] || 0);
-        if (hv <= 1.2) continue;
-        const hPrev = i > 0 ? Number(bh[startIdx + i - 1] || hv) : hv;
-        const smoothNorm = Math.min(1, Math.pow((hv * 0.74 + hPrev * 0.26) / 9.0, 1.15));
-        ctx.fillStyle = _liqHeatColor(smoothNorm, pal);
-        ctx.fillRect(padL + i * cellW - 0.5, yTop - 0.5, cellW + 1.2, ch + 1.0);
+      const bgMap = { plasma: "#04030c", bookmap: "#03060c", inferno: "#060306", viridis: "#04060e" };
+      bctx.fillStyle = bgMap[pal] || "#04060e";
+      bctx.fillRect(0, 0, W, H);
+
+      const cbGrad = bctx.createLinearGradient(0, padT, 0, padT + plotH);
+      for (let s = 0; s <= 10; s++) {
+        cbGrad.addColorStop(s / 10, _liqHeatColor(1 - s / 10, pal));
       }
-    }
-    ctx.restore();
+      bctx.fillStyle = cbGrad;
+      bctx.fillRect(isMini ? 4 : 8, padT, isMini ? 6 : 9, plotH);
+      if (!isMini) {
+        bctx.fillStyle = "#64748b";
+        bctx.font = "9px Consolas, monospace";
+        bctx.fillText("HIGH", 3, padT + 8);
+        bctx.fillText("LOW", 5, padT + plotH - 2);
+      }
 
-    // 1b. Crisp 1px Horizontal Resting-Order Core Lines (authentic Bookmap limit-order streaks)
-    if (!isMini) {
+      bctx.save();
+      bctx.beginPath();
+      bctx.rect(padL, padT, plotW, plotH);
+      bctx.clip();
+
+      bctx.save();
+      try { bctx.filter = isMini ? "blur(1.1px)" : "blur(1.8px)"; } catch (_) {}
       for (const r of rows) {
-        const inten = Number(r.intensity || 0);
-        if (inten < 0.45) continue;
-        const yMid = Math.round(yOf(r.mid)) + 0.5;
-        if (yMid < padT || yMid > padT + plotH) continue;
+        const yTop = yOf(r.high);
+        const yBot = yOf(r.low);
+        if (yBot < padT || yTop > padT + plotH) continue;
+        const ch = Math.max(2, yBot - yTop);
         const bh = r.barHeats || [];
         for (let i = 0; i < nBars; i++) {
           const hv = Number(bh[startIdx + i] || 0);
-          if (hv < 5) continue;
-          ctx.fillStyle = r.side === "SHORT_LIQ"
-            ? `rgba(254, 240, 138, ${Math.min(0.65, hv / 14)})`
-            : `rgba(103, 232, 249, ${Math.min(0.65, hv / 14)})`;
-          ctx.fillRect(padL + i * cellW, yMid, cellW + 0.5, 1.2);
+          if (hv <= 1.2) continue;
+          const hPrev = i > 0 ? Number(bh[startIdx + i - 1] || hv) : hv;
+          const smoothNorm = Math.min(1, Math.pow((hv * 0.74 + hPrev * 0.26) / 9.0, 1.15));
+          bctx.fillStyle = _liqHeatColor(smoothNorm, pal);
+          bctx.fillRect(padL + i * cellW - 0.5, yTop - 0.5, cellW + 1.2, ch + 1.0);
         }
       }
-    }
+      bctx.restore();
 
-    // 2. Crisp Institutional Gridlines (TradingView / Bookmap style)
-    ctx.strokeStyle = "rgba(148, 163, 184, 0.065)";
-    ctx.lineWidth = 1;
-    for (let k = 0; k <= 6; k++) {
-      const yy = Math.round(padT + (plotH * k) / 6) + 0.5;
-      ctx.beginPath();
-      ctx.moveTo(padL, yy);
-      ctx.lineTo(padL + plotW, yy);
-      ctx.stroke();
-    }
-    for (let i = 0; i < nBars; i += Math.max(6, Math.floor(nBars / 7))) {
-      const vx = Math.round(padL + (i + 0.5) * cellW) + 0.5;
-      ctx.beginPath();
-      ctx.moveTo(vx, padT);
-      ctx.lineTo(vx, padT + plotH);
-      ctx.stroke();
-    }
-
-    // 3. Sharp TradingView Institutional Candlesticks (#26a69a / #ef5350)
-    const bodyW = Math.max(2, Math.min(10, cellW * 0.56));
-    for (let i = 0; i < nBars; i++) {
-      const c = candles[i];
-      const cx = Math.round(padL + (i + 0.5) * cellW) + 0.5;
-      const yo = yOf(c.o), yc = yOf(c.c), yh = yOf(c.h), yl = yOf(c.l);
-      const bull = c.c >= c.o;
-      ctx.strokeStyle = bull ? "#26a69a" : "#ef5350";
-      ctx.lineWidth = 1.15;
-      ctx.beginPath();
-      ctx.moveTo(cx, yh);
-      ctx.lineTo(cx, yl);
-      ctx.stroke();
-      const topB = Math.min(yo, yc);
-      const bh = Math.max(1.5, Math.abs(yc - yo));
-      ctx.fillStyle = bull ? "#26a69a" : "#ef5350";
-      ctx.fillRect(cx - bodyW * 0.5, topB, bodyW, bh);
-    }
-
-    // 3b. Sleek Bookmap Volume Dots (subtle translucent institutional order bubbles)
-    if (state.liqBalloons !== false) {
-    for (let i = 0; i < nBars; i++) {
-      const c = candles[i];
-      const cx = padL + (i + 0.5) * cellW;
-      const rng = Math.max(0.05, c.h - c.l);
-      const body = c.c - c.o;
-      const upW = (c.h - Math.max(c.o, c.c)) / rng;
-      const dnW = (Math.min(c.o, c.c) - c.l) / rng;
-      let peakH = 0;
-      for (const r of rows) {
-        if (c.l <= r.high && c.h >= r.low) {
-          peakH = Math.max(peakH, Number((r.barHeats || [])[startIdx + i] || 0));
-        }
-      }
-      if (peakH >= 4.5 || upW >= 0.45 || dnW >= 0.45 || (i > 0 && rng >= pSpan * 0.09)) {
-        const isBuyB = dnW > upW + 0.12 ? true : (upW > dnW + 0.12 ? false : body >= 0);
-        const cy = Math.max(padT + 8, Math.min(padT + plotH - 8, yOf(isBuyB ? (dnW >= 0.36 ? c.l : c.c) : (upW >= 0.36 ? c.h : c.c))));
-        const maxR = isMini ? 6.5 : 11;
-        const rSize = Math.max(isMini ? 3.0 : 4.2, Math.min(maxR, (isMini ? 2.2 : 3.2) + peakH * (isMini ? 0.45 : 0.8)));
-        ctx.fillStyle = isBuyB ? "rgba(38, 166, 154, 0.36)" : "rgba(239, 83, 80, 0.36)";
-        ctx.beginPath();
-        ctx.arc(cx, cy, rSize, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.strokeStyle = isBuyB ? "rgba(52, 211, 153, 0.88)" : "rgba(251, 113, 133, 0.88)";
-        ctx.lineWidth = 1.0;
-        ctx.stroke();
-      }
-    }
-    }
-    ctx.restore();
-
-    // Right Price Axis Divider & Labels
-    ctx.strokeStyle = "rgba(148, 163, 184, 0.14)";
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(padL + plotW + 0.5, padT);
-    ctx.lineTo(padL + plotW + 0.5, padT + plotH);
-    ctx.stroke();
-
-    for (let k = 0; k <= 6; k++) {
-      const yy = padT + (plotH * k) / 6;
-      const pxLbl = pMax - (pSpan * k) / 6;
-      ctx.fillStyle = "#64748b";
-      ctx.font = isMini ? "9px Consolas, monospace" : "10px Consolas, monospace";
-      ctx.fillText(pxLbl.toFixed(2), W - padR + (isMini ? 15 : 46), yy + 3);
-    }
-    for (let i = 0; i < nBars; i++) {
-      if (i % Math.max(6, Math.floor(nBars / 7)) === 0) {
-        const cx = padL + (i + 0.5) * cellW;
-        ctx.fillStyle = "#64748b";
-        ctx.font = "9.5px Consolas, monospace";
-        ctx.fillText(candles[i].t || "", cx - 12, H - 7);
-      }
-    }
-
-    // 4. Right-Edge Cumulative Liquidity Depth Profile
-    const histX = padL + plotW + 2;
-    const histMaxW = isMini ? 11 : 38;
-    for (const r of rows) {
-      const yTop = yOf(r.high);
-      const yBot = yOf(r.low);
-      if (yBot < padT || yTop > padT + plotH) continue;
-      const inten = Number(r.intensity || 0);
-      if (inten < 0.08) continue;
-      const bw = Math.max(2, inten * histMaxW);
-      ctx.fillStyle = r.side === "SHORT_LIQ" ? "rgba(245, 158, 11, 0.72)" : "rgba(56, 189, 248, 0.72)";
-      ctx.fillRect(histX, yTop + 0.5, bw, Math.max(1.5, yBot - yTop - 0.5));
-    }
-
-    // Live Price dashed line + Right-Axis Price Tag
-    const yCur = Math.max(padT + 8, Math.min(padT + plotH - 8, yOf(Number(d.price || 0))));
-    ctx.setLineDash([3, 3]);
-    ctx.strokeStyle = "rgba(56, 189, 248, 0.85)";
-    ctx.lineWidth = 1.1;
-    ctx.beginPath();
-    ctx.moveTo(padL, yCur);
-    ctx.lineTo(padL + plotW, yCur);
-    ctx.stroke();
-    ctx.setLineDash([]);
-    ctx.fillStyle = "#0284c7";
-    ctx.fillRect(W - padR + (isMini ? 10 : 42), yCur - 8, isMini ? 48 : 66, 16);
-    ctx.fillStyle = "#ffffff";
-    ctx.font = isMini ? "bold 9px Consolas, monospace" : "bold 10px Consolas, monospace";
-    ctx.fillText(Number(d.price || 0).toFixed(2), W - padR + (isMini ? 12 : 45), yCur + 3);
-
-    // Subtle Institutional Target Lines (Clean Right-Aligned Label, no bulky mid-chart boxes)
-    const markTarget = (clObj, color, prefix) => {
-      if (!clObj) return;
-      const yy = yOf(clObj.price);
-      if (yy < padT + 8 || yy > H - padB - 8) return;
-      ctx.setLineDash([2, 4]);
-      ctx.strokeStyle = color;
-      ctx.globalAlpha = 0.7;
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.moveTo(padL, yy);
-      ctx.lineTo(padL + plotW, yy);
-      ctx.stroke();
-      ctx.globalAlpha = 1;
-      ctx.setLineDash([]);
       if (!isMini) {
-        const lbl = `${prefix} ${Number(clObj.price).toFixed(2)} ($${Number(clObj.estLiqUsdM).toFixed(1)}M)`;
-        const tw = ctx.measureText(lbl).width + 10;
-        ctx.fillStyle = "rgba(7, 10, 20, 0.78)";
-        ctx.fillRect(padL + plotW - tw - 6, yy - 13, tw, 13);
-        ctx.fillStyle = color;
-        ctx.font = "9.5px Consolas, monospace";
-        ctx.fillText(lbl, padL + plotW - tw - 1, yy - 3);
+        for (const r of rows) {
+          const inten = Number(r.intensity || 0);
+          if (inten < 0.45) continue;
+          const yMid = Math.round(yOf(r.mid)) + 0.5;
+          if (yMid < padT || yMid > padT + plotH) continue;
+          const bh = r.barHeats || [];
+          for (let i = 0; i < nBars; i++) {
+            const hv = Number(bh[startIdx + i] || 0);
+            if (hv < 5) continue;
+            bctx.fillStyle = r.side === "SHORT_LIQ"
+              ? `rgba(254, 240, 138, ${Math.min(0.65, hv / 14)})`
+              : `rgba(103, 232, 249, ${Math.min(0.65, hv / 14)})`;
+            bctx.fillRect(padL + i * cellW, yMid, cellW + 0.5, 1.2);
+          }
+        }
       }
-    };
-    markTarget((d.topShortLiq || [])[0], "#fbbf24", "SHORT LIQ");
-    markTarget((d.topLongLiq || [])[0], "#38bdf8", "LONG LIQ");
+
+      bctx.strokeStyle = "rgba(148, 163, 184, 0.065)";
+      bctx.lineWidth = 1;
+      for (let k = 0; k <= 6; k++) {
+        const yy = Math.round(padT + (plotH * k) / 6) + 0.5;
+        bctx.beginPath();
+        bctx.moveTo(padL, yy);
+        bctx.lineTo(padL + plotW, yy);
+        bctx.stroke();
+      }
+      for (let i = 0; i < nBars; i += Math.max(6, Math.floor(nBars / 7))) {
+        const vx = Math.round(padL + (i + 0.5) * cellW) + 0.5;
+        bctx.beginPath();
+        bctx.moveTo(vx, padT);
+        bctx.lineTo(vx, padT + plotH);
+        bctx.stroke();
+      }
+
+      const bodyW = Math.max(2, Math.min(10, cellW * 0.56));
+      for (let i = 0; i < nBars; i++) {
+        const c = candles[i];
+        const cx = Math.round(padL + (i + 0.5) * cellW) + 0.5;
+        const yo = yOf(c.o), yc = yOf(c.c), yh = yOf(c.h), yl = yOf(c.l);
+        const bull = c.c >= c.o;
+        bctx.strokeStyle = bull ? "#26a69a" : "#ef5350";
+        bctx.lineWidth = 1.15;
+        bctx.beginPath();
+        bctx.moveTo(cx, yh);
+        bctx.lineTo(cx, yl);
+        bctx.stroke();
+        const topB = Math.min(yo, yc);
+        const bh = Math.max(1.5, Math.abs(yc - yo));
+        bctx.fillStyle = bull ? "#26a69a" : "#ef5350";
+        bctx.fillRect(cx - bodyW * 0.5, topB, bodyW, bh);
+      }
+
+      if (state.liqBalloons !== false) {
+        for (let i = 0; i < nBars; i++) {
+          const c = candles[i];
+          const cx = padL + (i + 0.5) * cellW;
+          const rng = Math.max(0.05, c.h - c.l);
+          const body = c.c - c.o;
+          const upW = (c.h - Math.max(c.o, c.c)) / rng;
+          const dnW = (Math.min(c.o, c.c) - c.l) / rng;
+          let peakH = 0;
+          for (const r of rows) {
+            if (c.l <= r.high && c.h >= r.low) {
+              peakH = Math.max(peakH, Number((r.barHeats || [])[startIdx + i] || 0));
+            }
+          }
+          if (peakH >= 4.5 || upW >= 0.45 || dnW >= 0.45 || (i > 0 && rng >= pSpan * 0.09)) {
+            const isBuyB = dnW > upW + 0.12 ? true : (upW > dnW + 0.12 ? false : body >= 0);
+            const cy = Math.max(padT + 8, Math.min(padT + plotH - 8, yOf(isBuyB ? (dnW >= 0.36 ? c.l : c.c) : (upW >= 0.36 ? c.h : c.c))));
+            const maxR = isMini ? 6.5 : 11;
+            const rSize = Math.max(isMini ? 3.0 : 4.2, Math.min(maxR, (isMini ? 2.2 : 3.2) + peakH * (isMini ? 0.45 : 0.8)));
+            bctx.fillStyle = isBuyB ? "rgba(38, 166, 154, 0.36)" : "rgba(239, 83, 80, 0.36)";
+            bctx.beginPath();
+            bctx.arc(cx, cy, rSize, 0, Math.PI * 2);
+            bctx.fill();
+            bctx.strokeStyle = isBuyB ? "rgba(52, 211, 153, 0.88)" : "rgba(251, 113, 133, 0.88)";
+            bctx.lineWidth = 1.0;
+            bctx.stroke();
+          }
+        }
+      }
+      bctx.restore();
+
+      bctx.strokeStyle = "rgba(148, 163, 184, 0.14)";
+      bctx.lineWidth = 1;
+      bctx.beginPath();
+      bctx.moveTo(padL + plotW + 0.5, padT);
+      bctx.lineTo(padL + plotW + 0.5, padT + plotH);
+      bctx.stroke();
+
+      for (let k = 0; k <= 6; k++) {
+        const yy = padT + (plotH * k) / 6;
+        const pxLbl = pMax - (pSpan * k) / 6;
+        bctx.fillStyle = "#64748b";
+        bctx.font = isMini ? "9px Consolas, monospace" : "10px Consolas, monospace";
+        bctx.fillText(pxLbl.toFixed(2), W - padR + (isMini ? 15 : 46), yy + 3);
+      }
+      for (let i = 0; i < nBars; i++) {
+        if (i % Math.max(6, Math.floor(nBars / 7)) === 0) {
+          const cx = padL + (i + 0.5) * cellW;
+          bctx.fillStyle = "#64748b";
+          bctx.font = "9.5px Consolas, monospace";
+          bctx.fillText(candles[i].t || "", cx - 12, H - 7);
+        }
+      }
+
+      const histX = padL + plotW + 2;
+      const histMaxW = isMini ? 11 : 38;
+      for (const r of rows) {
+        const yTop = yOf(r.high);
+        const yBot = yOf(r.low);
+        if (yBot < padT || yTop > padT + plotH) continue;
+        const inten = Number(r.intensity || 0);
+        if (inten < 0.08) continue;
+        const bw = Math.max(2, inten * histMaxW);
+        bctx.fillStyle = r.side === "SHORT_LIQ" ? "rgba(245, 158, 11, 0.72)" : "rgba(56, 189, 248, 0.72)";
+        bctx.fillRect(histX, yTop + 0.5, bw, Math.max(1.5, yBot - yTop - 0.5));
+      }
+
+      const yCur = Math.max(padT + 8, Math.min(padT + plotH - 8, yOf(Number(d.price || 0))));
+      bctx.setLineDash([3, 3]);
+      bctx.strokeStyle = "rgba(56, 189, 248, 0.85)";
+      bctx.lineWidth = 1.1;
+      bctx.beginPath();
+      bctx.moveTo(padL, yCur);
+      bctx.lineTo(padL + plotW, yCur);
+      bctx.stroke();
+      bctx.setLineDash([]);
+      bctx.fillStyle = "#0284c7";
+      bctx.fillRect(W - padR + (isMini ? 10 : 42), yCur - 8, isMini ? 48 : 66, 16);
+      bctx.fillStyle = "#ffffff";
+      bctx.font = isMini ? "bold 9px Consolas, monospace" : "bold 10px Consolas, monospace";
+      bctx.fillText(Number(d.price || 0).toFixed(2), W - padR + (isMini ? 12 : 45), yCur + 3);
+
+      const markTarget = (clObj, color, prefix) => {
+        if (!clObj) return;
+        const yy = yOf(clObj.price);
+        if (yy < padT + 8 || yy > H - padB - 8) return;
+        bctx.setLineDash([2, 4]);
+        bctx.strokeStyle = color;
+        bctx.globalAlpha = 0.7;
+        bctx.lineWidth = 1;
+        bctx.beginPath();
+        bctx.moveTo(padL, yy);
+        bctx.lineTo(padL + plotW, yy);
+        bctx.stroke();
+        bctx.globalAlpha = 1;
+        bctx.setLineDash([]);
+        if (!isMini) {
+          const lbl = `${prefix} ${Number(clObj.price).toFixed(2)} ($${Number(clObj.estLiqUsdM).toFixed(1)}M)`;
+          const tw = bctx.measureText(lbl).width + 10;
+          bctx.fillStyle = "rgba(7, 10, 20, 0.78)";
+          bctx.fillRect(padL + plotW - tw - 6, yy - 13, tw, 13);
+          bctx.fillStyle = color;
+          bctx.font = "9.5px Consolas, monospace";
+          bctx.fillText(lbl, padL + plotW - tw - 1, yy - 3);
+        }
+      };
+      markTarget((d.topShortLiq || [])[0], "#fbbf24", "SHORT LIQ");
+      markTarget((d.topLongLiq || [])[0], "#38bdf8", "LONG LIQ");
+
+      canvas._hmBaseKey = cacheKey;
+      ctx.drawImage(baseCvs, 0, 0, W, H);
+    }
 
     // Hover Crosshair + Real Price/Time Axis Readout Pills (Bookmap / TradingView style)
     if (hoverPt && hoverPt.x >= padL && hoverPt.x <= padL + plotW && hoverPt.y >= padT && hoverPt.y <= padT + plotH) {
@@ -7504,10 +7503,10 @@
       !state.isDraggingChart &&
       !state.drawDraft &&
       state.panOffset === 0 &&
-      ts - _lastAnimTs >= 33
+      ts - _lastAnimTs >= 110
     ) {
       _lastAnimTs = ts;
-      drawChart();
+      if (state.chartMode !== "heatmap-only") drawChart();
       drawMt5MiniTickChart();
     }
     window.requestAnimationFrame(_animPulseTick);
