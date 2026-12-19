@@ -9026,6 +9026,10 @@ class DashboardHandler(SimpleHTTPRequestHandler):
 
     def do_GET(self) -> None:
         req_path, qs = self._resolve_route()
+        if req_path in ("/healthz", "/api/health"):
+            self._send_json({"ok": True, "service": "lirunex-xauusd-pro", "render": bool(os.environ.get("RENDER"))})
+            return
+
         if req_path == "/api/auth/me":
             claims = self._get_auth_claims()
             prof = self._claims_to_profile(claims)
@@ -9650,9 +9654,11 @@ class DashboardHandler(SimpleHTTPRequestHandler):
 
 
 def main() -> None:
+    default_port = int(os.environ.get("PORT") or 8765)
+    default_host = "0.0.0.0" if (os.environ.get("PORT") or os.environ.get("RENDER")) else "127.0.0.1"
     parser = argparse.ArgumentParser(description="Lirunex XAUUSD Web Dashboard Server")
-    parser.add_argument("--host", default="127.0.0.1")
-    parser.add_argument("--port", type=int, default=8765)
+    parser.add_argument("--host", default=default_host)
+    parser.add_argument("--port", type=int, default=default_port)
     args = parser.parse_args()
 
     threading.Thread(target=_live_tick_daemon_loop, daemon=True).start()
