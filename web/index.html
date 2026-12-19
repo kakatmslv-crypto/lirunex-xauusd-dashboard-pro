@@ -17,7 +17,7 @@
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:image" content="https://lirunex-xauusd-dashboard-pro-kyci.vercel.app/assets/brand_banner.jpg" />
   <title>Lirunex XAUUSD Web Trading Dashboard Pro</title>
-  <link rel="stylesheet" href="styles.css?v=20261219hmbs" />
+  <link rel="stylesheet" href="styles.css?v=20261219orig" />
 </head>
 <body>
   <!-- Security Login & Membership Gate (7-Day Free Trial, PRO $15, ULTRA $30 • Google & Telegram) -->
@@ -397,9 +397,14 @@
               <button id="btn-hm1-pal" type="button" class="tv-reset-btn active" title="Cycle Viridis / Plasma / Bookmap / Inferno">&#x1F3A8; Viridis</button>
               <button id="btn-hm1-bub" type="button" class="tv-reset-btn active" title="Toggle Bookmap Volume Balloons">&#x1F388; បាឡុង: ON</button>
               <button id="btn-hm1-refresh" type="button" class="tv-reset-btn" title="Refresh Live Heatmap">&#x21bb; Refresh</button>
+              <button id="btn-hm1-orig" type="button" class="tv-reset-btn" title="ភ្ជាប់ផ្ទាល់ជាមួយ Heatmap Original (CoinAnk Live)">&#x1F310; Original Live</button>
+              <a id="btn-hm1-orig-ext" href="https://coinank.com/liqHeatMap/Binance/XAUUSDT" target="_blank" rel="noopener" class="tv-reset-btn" style="text-decoration:none;" title="បើក CoinAnk Original ក្នុង Tab ថ្មី">&#x2197; CoinAnk</a>
               <button id="btn-hm1-full" type="button" class="tv-reset-btn" title="Open Full All-in-One Heatmap Pro Suite">&#x26F6; All Heatmap Suite</button>
             </div>
             <canvas id="hm-only-canvas"></canvas>
+            <div id="hm-orig-frame-wrap" class="hidden" style="flex:1;min-height:430px;flex-direction:column;">
+              <iframe id="hm-orig-iframe" style="width:100%;height:100%;min-height:430px;border:0;background:#060a14;" loading="lazy" referrerpolicy="no-referrer"></iframe>
+            </div>
             <div id="hm-only-tooltip" class="liq-tooltip hidden"></div>
             <div id="hm-only-bar" class="hm-only-bar">កំពុងផ្ទុកផ្ទាំង Heatmap...</div>
           </div>
@@ -1243,6 +1248,8 @@
                   <button id="btn-liq-zreset" type="button" class="close-btn" title="Reset 1:1">1:1</button>
                   <button id="btn-liq-bub-tog" type="button" class="close-btn text-green">&#x1F388; Balloons: ON</button>
                   <button id="btn-liq-refresh" type="button" class="close-btn text-cyan">&#x21bb; Refresh</button>
+                  <button id="btn-liq-orig-toggle" type="button" class="close-btn text-amber" title="ភ្ជាប់ផ្ទាល់ជាមួយ CoinAnk Original Heatmap">&#x1F310; Original Live</button>
+                  <a id="btn-liq-orig-ext" href="https://coinank.com/liqHeatMap/Binance/XAUUSDT" target="_blank" rel="noopener" class="close-btn text-cyan" style="text-decoration:none;" title="បើក CoinAnk Original">&#x2197; CoinAnk</a>
                   <button id="btn-liq-tg" type="button" class="close-btn text-green">&#x1F4F2; Send Liq TG</button>
                   <button id="btn-liq-expand" type="button" class="close-btn text-gold">&#x26F6; Full Screen</button>
                   <button id="btn-liq-close" type="button" class="close-btn text-red">&#x2715; Close</button>
@@ -1276,6 +1283,7 @@
               <!-- CoinAnk / Bookmap Interactive 2D Thermal Canvas -->
               <div class="liq-canvas-box">
                 <canvas id="liqmap-canvas"></canvas>
+                <iframe id="liq-orig-iframe" class="hidden" style="width:100%;height:480px;border:0;border-radius:8px;background:#060a14;" loading="lazy" referrerpolicy="no-referrer"></iframe>
                 <div id="liqmap-tooltip" class="liq-tooltip hidden"></div>
               </div>
 
@@ -1865,6 +1873,6 @@
     <button type="button" data-mjump="history">&#x1F4DC; History</button>
   </nav>
 
-  <script src="app.js?v=20261219hmbs"></script>
+  <script src="app.js?v=20261219orig"></script>
 </body>
 </html>
