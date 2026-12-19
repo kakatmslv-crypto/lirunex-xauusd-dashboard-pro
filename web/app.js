@@ -5541,6 +5541,64 @@
   });
   document.getElementById("btn-hm1-refresh")?.addEventListener("click", () => fetchLiqHeatmap(true));
   document.getElementById("btn-hm1-full")?.addEventListener("click", openLiqMapStudio);
+  function getCoinAnkOriginalUrl() {
+    const sym = (state.liqSym || state.activeSymbol || "XAUUSD").toUpperCase();
+    const pair = sym === "BTCUSD" ? "BTCUSDT" : "XAUUSDT";
+    return `https://coinank.com/liqHeatMap/Binance/${pair}`;
+  }
+  function syncOriginalHeatmapLinks() {
+    const url = getCoinAnkOriginalUrl();
+    const ext1 = document.getElementById("btn-hm1-orig-ext");
+    const ext2 = document.getElementById("btn-liq-orig-ext");
+    if (ext1) ext1.href = url;
+    if (ext2) ext2.href = url;
+    const f1 = document.getElementById("hm-orig-iframe");
+    if (f1 && !document.getElementById("hm-orig-frame-wrap")?.classList.contains("hidden") && f1.src !== url) f1.src = url;
+    const f2 = document.getElementById("liq-orig-iframe");
+    if (f2 && !f2.classList.contains("hidden") && f2.src !== url) f2.src = url;
+  }
+  document.getElementById("btn-hm1-orig")?.addEventListener("click", () => {
+    const btn = document.getElementById("btn-hm1-orig");
+    const cvs = document.getElementById("hm-only-canvas");
+    const wrap = document.getElementById("hm-orig-frame-wrap");
+    const ifr = document.getElementById("hm-orig-iframe");
+    if (!wrap || !cvs || !ifr) return;
+    const showOrig = wrap.classList.contains("hidden");
+    wrap.classList.toggle("hidden", !showOrig);
+    wrap.style.display = showOrig ? "flex" : "none";
+    cvs.classList.toggle("hidden", showOrig);
+    if (btn) {
+      btn.classList.toggle("active", showOrig);
+      btn.textContent = showOrig ? "🔥 Pro Heatmap" : "🌐 Original Live";
+    }
+    if (showOrig) {
+      const url = getCoinAnkOriginalUrl();
+      if (ifr.src !== url) ifr.src = url;
+      syncOriginalHeatmapLinks();
+    } else {
+      renderPureHeatmapOnlyPane();
+    }
+  });
+  document.getElementById("btn-liq-orig-toggle")?.addEventListener("click", () => {
+    const btn = document.getElementById("btn-liq-orig-toggle");
+    const cvs = document.getElementById("liqmap-canvas");
+    const ifr = document.getElementById("liq-orig-iframe");
+    if (!ifr || !cvs) return;
+    const showOrig = ifr.classList.contains("hidden");
+    ifr.classList.toggle("hidden", !showOrig);
+    cvs.classList.toggle("hidden", showOrig);
+    if (btn) {
+      btn.classList.toggle("active", showOrig);
+      btn.textContent = showOrig ? "🔥 Pro Heatmap" : "🌐 Original Live";
+    }
+    if (showOrig) {
+      const url = getCoinAnkOriginalUrl();
+      if (ifr.src !== url) ifr.src = url;
+      syncOriginalHeatmapLinks();
+    } else if (state.liqMap) {
+      drawLiqHeatmapCanvas(state.liqMap);
+    }
+  });
   document.getElementById("btn-allai-big-buy")?.addEventListener("click", () => {
     toggleAllAiFullscreen(false);
     stageOrder("BUY");
