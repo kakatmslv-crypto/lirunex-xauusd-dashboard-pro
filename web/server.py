@@ -105,7 +105,7 @@ PLAN_CATALOG: dict[str, dict] = {
 # Salted PBKDF2-SHA256 authentication store (zero plaintext passwords stored in repository)
 _DEFAULT_AUTH_EMAIL = "sombatchhunheang@gmail.com"
 _ADMIN_EMAILS = {"sombatchhunheang@gmail.com", "smobatchhunheang@gmail.com"}
-_DEFAULT_AUTH_HASH = "pbkdf2_sha256:200000:8a796a24f65fb5b116ba42d5f24a16af:d51e5c0daa2f54289ec159a449ebac74fc55c56bf121bc45fc49f3bba39811ae"
+_DEFAULT_AUTH_HASH = "pbkdf2_sha256:200000:193cb53430101626a643848c371e479f:f835c89433a6800861865b4d74e98534b7b4b24c40aa66ee7f4c6d65a2eba4be"
 _BUILTIN_PREAPPROVED_USERS: dict[str, dict] = {
     "ultra1@lirunexpro.com": {
         "name": "Lirunex Ultra 1",
@@ -137,7 +137,7 @@ _BUILTIN_PREAPPROVED_USERS: dict[str, dict] = {
     },
 }
 _REVOKED_EMAILS: set[str] = {"keooukdom082@gmail.com"}
-_MIN_SESSION_IAT: int = 1797609920
+_MIN_SESSION_IAT: int = 1797642854
 _AUTH_LOCK = threading.Lock()
 _AUTH_FAILS: dict[str, tuple[int, float]] = {}  # client_ip -> (fail_count, locked_until_epoch)
 
