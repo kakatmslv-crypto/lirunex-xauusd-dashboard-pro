@@ -105,7 +105,7 @@ PLAN_CATALOG: dict[str, dict] = {
 # Salted PBKDF2-SHA256 authentication store (zero plaintext passwords stored in repository)
 _DEFAULT_AUTH_EMAIL = "sombatchhunheang@gmail.com"
 _ADMIN_EMAILS = {"sombatchhunheang@gmail.com", "smobatchhunheang@gmail.com"}
-_DEFAULT_AUTH_HASH = "pbkdf2_sha256:200000:193cb53430101626a643848c371e479f:f835c89433a6800861865b4d74e98534b7b4b24c40aa66ee7f4c6d65a2eba4be"
+_DEFAULT_AUTH_HASH = "pbkdf2_sha256:100000:baa71297598ed6d4aaf6fd91b515119f:d7e4a52c79a6b7befebe1737a93d9ecf21826addf920c42d43c040007e76aacc"
 _BUILTIN_PREAPPROVED_USERS: dict[str, dict] = {
     "ultra1@lirunexpro.com": {
         "name": "Lirunex Ultra 1",

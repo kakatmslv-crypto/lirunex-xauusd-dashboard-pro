@@ -50,35 +50,35 @@ const PLAN_MAP = Object.fromEntries(PLAN_CATALOG.map((p) => [p.id, p]));
 const ADMIN_EMAILS = new Set(["sombatchhunheang@gmail.com", "smobatchhunheang@gmail.com"]);
 const REVOKED_EMAILS = new Set(["keooukdom082@gmail.com"]);
 const DEFAULT_ADMIN_HASH =
-  "pbkdf2_sha256:200000:193cb53430101626a643848c371e479f:f835c89433a6800861865b4d74e98534b7b4b24c40aa66ee7f4c6d65a2eba4be";
+  "pbkdf2_sha256:100000:baa71297598ed6d4aaf6fd91b515119f:d7e4a52c79a6b7befebe1737a93d9ecf21826addf920c42d43c040007e76aacc";
 
 const BUILTIN_USERS = {
   "ultra1@lirunexpro.com": {
     name: "Lirunex Ultra 1",
     provider: "email",
     plan: "ULTRA",
-    passHash: "pbkdf2_sha256:200000:8a0495744f661c72cececa43de0da91f:18fce88fe7eadfe028f199e4bb6f109ae1f1e323ac40d88052a8ba4c6322a472",
+    passHash: "pbkdf2_sha256:100000:6087d308d5839ffaad079de676336eec:c410403e52a1b3be0a9927818fd959b599f8dc3fb4a57cc77dd66b501b3b5195",
     approved: true,
   },
   "ultra2@lirunexpro.com": {
     name: "Lirunex Ultra 2",
     provider: "email",
     plan: "ULTRA",
-    passHash: "pbkdf2_sha256:200000:2bd24bb077e84f17bdb5c13f33570e34:68ca24b2072ab793aaf3f76f74f867b714504e7ddf3804fba9c70f0b076cdaae",
+    passHash: "pbkdf2_sha256:100000:72e0234bfcb6503584615d2892af2c91:8dd68b1801c93ec73a9a9a82cfd0855cebd76ce589979fc3834826244229ebb8",
     approved: true,
   },
   "ultra3@lirunexpro.com": {
     name: "Lirunex Ultra 3",
     provider: "email",
     plan: "ULTRA",
-    passHash: "pbkdf2_sha256:200000:1c9d0e077a9cf67dc48eb820715ef3ff:b61db1f2bcf14ecaaca0eef815e69c7c11823370318126837639ec5631b99ade",
+    passHash: "pbkdf2_sha256:100000:14061a0d967d870041929459febf6560:c78ce39a98a8b5341e3d6b046a86c302016237969c766b5d34c2710c5104cb15",
     approved: true,
   },
   "kakatmslv@gmail.com": {
     name: "kakatmslv",
     provider: "email",
     plan: "ULTRA",
-    passHash: "pbkdf2_sha256:200000:c184e451cfdff0fab12b2e26f305ba51:75818809c9931781aa42146b4bace8f859a4efe83ad6603e1b6c8942b3cc72a7",
+    passHash: "pbkdf2_sha256:100000:54351f2fa62c5f84faa2676b9bc4f797:c049aeb94dd591d54ab92e5fd287276598e8130176f6fa2a03a73b0985d2feb4",
     approved: true,
   },
 };
@@ -151,11 +151,11 @@ async function hashPbkdf2(password) {
   const salt = toHex(saltBytes);
   const keyMat = await crypto.subtle.importKey("raw", enc.encode(password || ""), "PBKDF2", false, ["deriveBits"]);
   const bits = await crypto.subtle.deriveBits(
-    { name: "PBKDF2", salt: enc.encode(salt), iterations: 200000, hash: "SHA-256" },
+    { name: "PBKDF2", salt: enc.encode(salt), iterations: 100000, hash: "SHA-256" },
     keyMat,
     256
   );
-  return `pbkdf2_sha256:200000:${salt}:${toHex(bits)}`;
+  return `pbkdf2_sha256:100000:${salt}:${toHex(bits)}`;
 }
 
 async function getAuthSecret(env) {
