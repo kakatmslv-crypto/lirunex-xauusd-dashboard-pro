@@ -1,18 +1,18 @@
 :root {
-  --bg-root: #131722;
-  --bg-panel: #181c27;
-  --bg-card: #1e222d;
-  --bg-header: #131722;
-  --border: #2a2e39;
-  --gold: #eab308;
-  --text: #d1d4dc;
-  --muted: #868993;
-  --green: #089981;
-  --green-dark: #066f5d;
-  --red: #f23645;
-  --red-dark: #b91c1c;
+  --bg-root: #0b0f17;
+  --bg-panel: #111827;
+  --bg-card: #161f30;
+  --bg-header: #0d131f;
+  --border: #1f2a3d;
+  --gold: #f59e0b;
+  --text: #e2e8f0;
+  --muted: #94a3b8;
+  --green: #10b981;
+  --green-dark: #059669;
+  --red: #ef4444;
+  --red-dark: #dc2626;
   --amber: #f59e0b;
-  --blue: #2962ff;
+  --blue: #3b82f6;
   --cyan: #38bdf8;
 }
 
@@ -4168,4 +4168,139 @@ body.ultra-focus-mode #heatmap-only-wrap {
     max-height: 92dvh;
     overflow-y: auto;
   }
+}
+
+/* =========================================================================
+   INSTITUTIONAL PRO TERMINAL POLISH (TYPOGRAPHY, ELEVATION, ALIGNMENT)
+   ========================================================================= */
+body {
+  font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(148, 163, 184, 0.25) transparent;
+}
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.25);
+  border-radius: 99px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(148, 163, 184, 0.42);
+}
+
+.q-val,
+.m-val,
+.kv-grid strong,
+.ict-grid strong,
+.m31-hero-card strong,
+.ai-kv strong,
+table td,
+table th {
+  font-variant-numeric: tabular-nums;
+}
+
+.topbar {
+  background: linear-gradient(180deg, #101726 0%, #0b101b 100%);
+  border-bottom: 1px solid rgba(56, 189, 248, 0.16);
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.35);
+}
+
+.macro-bar {
+  background: #0d1320;
+  border-bottom: 1px solid #1b2538;
+}
+
+.card,
+.allai-big-panel,
+.m31-hero-card,
+.m31-card,
+.chart-stage,
+.ledger-panel {
+  border-color: #1f2a3d;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.035), 0 4px 16px rgba(0, 0, 0, 0.22);
+}
+
+.card-hdr,
+.allai-big-panel-hdr {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.45px;
+  color: #cbd5e1;
+}
+
+.seg-group {
+  background: #090e1a;
+  border: 1px solid #1f2a3d;
+  border-radius: 7px;
+  padding: 2px;
+}
+
+.seg-btn {
+  border-radius: 5px;
+  font-weight: 600;
+}
+
+.seg-btn.active {
+  background: linear-gradient(180deg, rgba(245, 158, 11, 0.24), rgba(245, 158, 11, 0.12));
+  color: #fde68a;
+  border: 1px solid rgba(245, 158, 11, 0.42);
+}
+
+.tf-btn,
+.preset-btn,
+.close-btn,
+.tv-reset-btn {
+  border-radius: 6px;
+  font-weight: 600;
+  border-color: #263349;
+}
+
+.tf-btn:hover,
+.preset-btn:hover,
+.close-btn:hover,
+.tv-reset-btn:hover {
+  background: #1e293b;
+  border-color: #3b4d6b;
+}
+
+.pane-tag {
+  background: linear-gradient(180deg, #131b2b 0%, #0e1522 100%);
+  border-bottom: 1px solid #1f2a3d;
+  font-size: 10.5px;
+  letter-spacing: 0.4px;
+}
+
+.ledger-tabs {
+  background: #0d1320;
+  border-bottom: 1px solid #1f2a3d;
+  padding: 0 6px;
+}
+
+.tab-btn {
+  font-weight: 600;
+  letter-spacing: 0.2px;
+}
+
+.tab-btn.active {
+  color: #fde68a;
+  box-shadow: inset 0 -2px 0 #f59e0b;
+}
+
+.badge {
+  border-radius: 5px;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+}
+
+.auth-card {
+  background: linear-gradient(180deg, #131c2e 0%, #0d1422 100%);
+  border: 1px solid rgba(245, 158, 11, 0.42);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.78), inset 0 1px 0 rgba(255, 255, 255, 0.06);
 }
