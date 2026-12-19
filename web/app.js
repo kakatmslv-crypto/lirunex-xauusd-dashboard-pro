@@ -3006,6 +3006,7 @@
             renderAllHeatmapModules(state.liqMap);
           }
           drawTvHeatmapOverlay();
+          drawMt5HeatmapOverlay();
         }
       }
     } catch (_) {
@@ -3221,6 +3222,38 @@
     const hideNow = !dock.classList.contains("hidden");
     dock.classList.toggle("hidden", hideNow);
     if (btn) btn.classList.toggle("active", !hideNow);
+    state.mt5HmOverlay = !hideNow;
+    drawMt5HeatmapOverlay();
+  });
+
+  document.getElementById("btn-mt5-cpy-mix")?.addEventListener("click", async () => {
+    const btn = document.getElementById("btn-mt5-cpy-mix");
+    const d = state.liqMap || buildFallbackLiqFromMarket(state.market) || {};
+    const bs = calcHeatmapBuySellStats(d);
+    const hai = computeHeatmapAiAnalysis(d);
+    const sym = (d.symbol || state.activeSymbol || "XAUUSD").toUpperCase();
+    const px = Number(d.price || state.market?.quote?.bid || 0);
+    const s0 = (d.topShortLiq || [])[0];
+    const l0 = (d.topLongLiq || [])[0];
+    const txt =
+      `🔥 MT5 + HEATMAP MIX (${sym} • ${d.tf || state.activeTF})\n` +
+      `⚡ Live Price: $${px.toFixed(2)}\n` +
+      `🟢 Buyers: ${bs.buyPct}% ($${bs.buyUsdM.toFixed(1)}M) | 🔴 Sellers: ${bs.sellPct}% ($${bs.sellUsdM.toFixed(1)}M)\n` +
+      `🧠 Heatmap AI: ${hai.call} (${hai.call === "SELL" ? hai.dnPct : hai.upPct}%)\n` +
+      `🎯 Entry: $${hai.entry.toFixed(2)} | 🛑 SL: $${hai.sl.toFixed(2)}\n` +
+      `✅ TP1: $${hai.tp1.toFixed(2)} | TP2: $${hai.tp2.toFixed(2)}\n` +
+      `🔴 Sell Wall: ${s0 ? `$${Number(s0.price).toFixed(2)}` : "---"} | 🟢 Buy Wall: ${l0 ? `$${Number(l0.price).toFixed(2)}` : "---"}`;
+    try {
+      await navigator.clipboard.writeText(txt);
+      if (btn) {
+        const orig = btn.textContent;
+        btn.textContent = "✅ Copied MT5+HM!";
+        setTimeout(() => { btn.textContent = orig; }, 1600);
+      }
+      addLog("Copied MT5 + Heatmap Mix signal to clipboard.", "ok");
+    } catch (_) {
+      window.prompt("Copy MT5 + Heatmap Mix:", txt);
+    }
   });
 
   if (els.btnMt5WebReload) {
@@ -5499,12 +5532,12 @@
     if (isHmOnly) renderPureHeatmapOnlyPane();
     if (isLiqTab || isHmOnly) renderAllHeatmapModules(d);
     drawTvHeatmapOverlay();
+    drawMt5HeatmapOverlay();
   }
 
-  function drawTvHeatmapOverlay() {
-    const cvs = document.getElementById("tv-heatmap-overlay");
+  function drawHeatmapOverlayOnCanvas(cvs, enabledFlag) {
     if (!cvs) return;
-    if (state.tvHmOverlay === false) {
+    if (enabledFlag === false) {
       cvs.style.display = "none";
       return;
     }
@@ -5530,7 +5563,6 @@
     const curPrice = Number(d.price || (pMin + pMax) * 0.5);
     const yOf = (px) => 16 + ((pMax - px) / pSpan) * Math.max(40, H - 44);
 
-    // Translucent thermal liquidity bands over TradingView (non-blocking)
     const rightMargin = 62;
     const plotW = Math.max(60, W - rightMargin);
     for (const r of d.rows) {
@@ -5545,13 +5577,11 @@
         ? `rgba(245, 158, 11, ${Math.min(0.24, inten * 0.26)})`
         : `rgba(16, 185, 129, ${Math.min(0.24, inten * 0.26)})`;
       ctx.fillRect(0, yTop, plotW, ch);
-      // Right-edge depth bar
       const bw = Math.max(3, inten * 42);
       ctx.fillStyle = isSell ? "rgba(239, 68, 68, 0.72)" : "rgba(16, 185, 129, 0.72)";
       ctx.fillRect(plotW - bw, yTop, bw, ch);
     }
 
-    // Real-Time Bookmap Balloons (🎈 B/S) on TradingView Overlay
     const showBalloons = state.liqBalloons !== false && (!els.chkBubbles || els.chkBubbles.checked);
     const tvCandles = Array.isArray(d.candles) ? d.candles.slice(-48) : [];
     if (showBalloons && tvCandles.length) {
@@ -5586,7 +5616,6 @@
       }
     }
 
-    // Top-left compact BUY vs SELL + Heatmap AI pill on TradingView
     const bs = calcHeatmapBuySellStats(d);
     const hai = computeHeatmapAiAnalysis(d);
     const pillW = Math.min(320, plotW - 16);
@@ -5607,6 +5636,14 @@
     ctx.fillRect(58, 26, buyW, 3);
     ctx.fillStyle = "#ef4444";
     ctx.fillRect(58 + buyW, 26, barW - buyW, 3);
+  }
+
+  function drawTvHeatmapOverlay() {
+    drawHeatmapOverlayOnCanvas(document.getElementById("tv-heatmap-overlay"), state.tvHmOverlay);
+  }
+
+  function drawMt5HeatmapOverlay() {
+    drawHeatmapOverlayOnCanvas(document.getElementById("mt5-heatmap-overlay"), state.mt5HmOverlay);
   }
 
   async function fetchLiqHeatmap(force = false) {
@@ -7941,6 +7978,38 @@
     const hideNow = !dock.classList.contains("hidden");
     dock.classList.toggle("hidden", hideNow);
     if (btn) btn.classList.toggle("active", !hideNow);
+    state.mt5HmOverlay = !hideNow;
+    drawMt5HeatmapOverlay();
+  });
+
+  document.getElementById("btn-mt5-cpy-mix")?.addEventListener("click", async () => {
+    const btn = document.getElementById("btn-mt5-cpy-mix");
+    const d = state.liqMap || buildFallbackLiqFromMarket(state.market) || {};
+    const bs = calcHeatmapBuySellStats(d);
+    const hai = computeHeatmapAiAnalysis(d);
+    const sym = (d.symbol || state.activeSymbol || "XAUUSD").toUpperCase();
+    const px = Number(d.price || state.market?.quote?.bid || 0);
+    const s0 = (d.topShortLiq || [])[0];
+    const l0 = (d.topLongLiq || [])[0];
+    const txt =
+      `🔥 MT5 + HEATMAP MIX (${sym} • ${d.tf || state.activeTF})\n` +
+      `⚡ Live Price: $${px.toFixed(2)}\n` +
+      `🟢 Buyers: ${bs.buyPct}% ($${bs.buyUsdM.toFixed(1)}M) | 🔴 Sellers: ${bs.sellPct}% ($${bs.sellUsdM.toFixed(1)}M)\n` +
+      `🧠 Heatmap AI: ${hai.call} (${hai.call === "SELL" ? hai.dnPct : hai.upPct}%)\n` +
+      `🎯 Entry: $${hai.entry.toFixed(2)} | 🛑 SL: $${hai.sl.toFixed(2)}\n` +
+      `✅ TP1: $${hai.tp1.toFixed(2)} | TP2: $${hai.tp2.toFixed(2)}\n` +
+      `🔴 Sell Wall: ${s0 ? `$${Number(s0.price).toFixed(2)}` : "---"} | 🟢 Buy Wall: ${l0 ? `$${Number(l0.price).toFixed(2)}` : "---"}`;
+    try {
+      await navigator.clipboard.writeText(txt);
+      if (btn) {
+        const orig = btn.textContent;
+        btn.textContent = "✅ Copied MT5+HM!";
+        setTimeout(() => { btn.textContent = orig; }, 1600);
+      }
+      addLog("Copied MT5 + Heatmap Mix signal to clipboard.", "ok");
+    } catch (_) {
+      window.prompt("Copy MT5 + Heatmap Mix:", txt);
+    }
   });
 
   const tvCopyModal = document.getElementById("tv-copy-modal");
