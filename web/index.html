@@ -17,7 +17,7 @@
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:image" content="https://lirunex-xauusd-dashboard-pro-kyci.vercel.app/assets/brand_banner.jpg" />
   <title>Lirunex XAUUSD Web Trading Dashboard Pro</title>
-  <link rel="stylesheet" href="styles.css?v=20261219smooth" />
+  <link rel="stylesheet" href="styles.css?v=20261219sidebar" />
 </head>
 <body>
   <!-- Security Login & Membership Gate (7-Day Free Trial, PRO $15, ULTRA $30 • Google & Telegram) -->
@@ -1380,8 +1380,15 @@
 
       <!-- Right Sidebar: Pro Control Panel -->
       <aside class="sidebar">
+        <div class="sidebar-cat-bar" id="sidebar-cat-bar" role="tablist" aria-label="Sidebar Categories">
+          <button type="button" class="sb-cat-btn active" data-sbfilter="all">&#x1F4CB; All</button>
+          <button type="button" class="sb-cat-btn" data-sbfilter="ai">&#x1F525; AI &amp; Heat</button>
+          <button type="button" class="sb-cat-btn" data-sbfilter="trade">&#x26A1; Trade &amp; Risk</button>
+          <button type="button" class="sb-cat-btn" data-sbfilter="quant">&#x1F4CA; Signals &amp; Quant</button>
+        </div>
+
         <!-- Always-Visible Live CoinAnk/Bookmap Gold Liquidation Heatmap Card -->
-        <div class="card liq-inline-card" id="liq-inline-card">
+        <div class="card liq-inline-card" id="liq-inline-card" data-sbcat="ai">
           <div class="card-hdr">
             <span>&#x1F525; LIQUIDATION HEATMAP GOLD</span>
             <div style="display:flex;align-items:center;gap:4px;">
@@ -1396,7 +1403,7 @@
         </div>
 
         <!-- Powerful Neural AI Dual UP/DOWN Analyzer Card -->
-        <div class="card ai-dual-card" id="ai-dual-card">
+        <div class="card ai-dual-card" id="ai-dual-card" data-sbcat="ai">
           <div class="card-hdr">
             <span>&#x1F916; AI ANALYZER PRO (វិភាគឡើង &amp; ចុះ)</span>
             <span id="ai-verdict-badge" class="badge badge-amber">ANALYZING</span>
@@ -1448,7 +1455,7 @@
         </div>
 
         <!-- Instant Bitcoin (BTCUSD) Live Signal & AI Setup Card -->
-        <div class="card btc-signal-card" id="btc-signal-card">
+        <div class="card btc-signal-card" id="btc-signal-card" data-sbcat="quant">
           <div class="card-hdr">
             <span>&#x20BF; BITCOIN (BTCUSD) SIGNAL PRO</span>
             <span id="btc-sig-badge" class="badge badge-amber">SCANNING</span>
@@ -1481,7 +1488,7 @@
         </div>
 
         <!-- Multi-Web Gold & Crypto Aggregated Signal Card -->
-        <div class="card ws-card" id="web-signals-card">
+        <div class="card ws-card" id="web-signals-card" data-sbcat="quant">
           <div class="card-hdr">
             <span>&#x1F310; WEB GOLD SIGNALS (Web ទាំងអស់)</span>
             <span id="ws-verdict-badge" class="badge badge-amber">SCANNING</span>
@@ -1502,7 +1509,7 @@
         </div>
 
         <!-- 8-Model Quant Math + ICT + Order Flow Pre-Signal Card -->
-        <div class="card" id="quant-card" style="border-color: rgba(234, 179, 8, 0.50);">
+        <div class="card" id="quant-card" data-sbcat="quant" style="border-color: rgba(234, 179, 8, 0.50);">
           <div class="card-hdr">
             <span>&#x1F9EE; QUANT MATH PRO (ទាយមុន BUY/SELL)</span>
             <span id="qm-call-badge" class="badge badge-amber">CALCULATING</span>
@@ -1529,7 +1536,7 @@
         </div>
 
         <!-- 10-Minute Market Forecast (Khmer + Statistical) -->
-        <div class="card" id="f10-card" style="border-color: rgba(56, 189, 248, 0.35);">
+        <div class="card" id="f10-card" data-sbcat="quant" style="border-color: rgba(56, 189, 248, 0.35);">
           <div class="card-hdr">
             <span>🔮 10-MIN FORECAST (ទាយ ១០ នាទី)</span>
             <span id="f10-dir-badge" class="badge badge-amber">ANALYZING</span>
@@ -1553,7 +1560,7 @@
         </div>
 
         <!-- Account & Daily Protection -->
-        <div class="card">
+        <div class="card" data-sbcat="trade">
           <div class="card-hdr">
             <span>ACCOUNT &amp; DAILY PROTECTION</span>
             <span id="prot-badge" class="badge badge-green">ACTIVE</span>
@@ -1571,7 +1578,7 @@
         </div>
 
         <!-- Multi-Timeframe Matrix -->
-        <div class="card">
+        <div class="card" data-sbcat="quant">
           <div class="card-hdr">
             <span>MULTI-TIMEFRAME ENGINE</span>
             <span id="overall-signal-badge" class="badge badge-amber">WAIT</span>
@@ -1597,7 +1604,7 @@
         </div>
 
         <!-- Signal Trading Setup Card -->
-        <div class="card">
+        <div class="card" data-sbcat="quant">
           <div class="card-hdr">
             <span>SIGNAL TRADING</span>
             <div class="seg-group seg-mini" id="signal-mode-group">
@@ -1626,7 +1633,7 @@
         </div>
 
         <!-- ICT / Smart Money Concepts Card -->
-        <div class="card">
+        <div class="card" data-sbcat="quant">
           <div class="card-hdr">
             <span>ICT SMART MONEY (SMC)</span>
             <span id="ict-kz-badge" class="badge badge-amber">OUTSIDE KZ</span>
@@ -1646,7 +1653,7 @@
         </div>
 
         <!-- Institutional Order Flow & Volume Profile Card -->
-        <div class="card">
+        <div class="card" data-sbcat="quant">
           <div class="card-hdr">
             <span>ORDER FLOW &amp; VOLUME PROFILE</span>
             <span id="of-bias-badge" class="badge badge-amber">BALANCED</span>
@@ -1670,7 +1677,7 @@
         </div>
 
         <!-- Risk & Pre-Trade Validation -->
-        <div class="card">
+        <div class="card" data-sbcat="trade">
           <div class="card-hdr">
             <span>RISK &amp; PRE-TRADE CHECK</span>
             <label class="toggle-inline">
@@ -1716,7 +1723,7 @@
         </div>
 
         <!-- Manual Trading Buttons -->
-        <div class="card">
+        <div class="card" data-sbcat="trade">
           <div class="card-hdr">
             <span>MANUAL EXECUTION</span>
             <span class="muted-small">NO AUTO-TRADING</span>
@@ -1865,6 +1872,6 @@
     <button type="button" data-mjump="history">&#x1F4DC; History</button>
   </nav>
 
-  <script src="app.js?v=20261219smooth"></script>
+  <script src="app.js?v=20261219sidebar"></script>
 </body>
 </html>
