@@ -4746,6 +4746,53 @@
     return { buyPct, sellPct, buyUsdM: longM, sellUsdM: shortM, verdictKm };
   }
 
+  function computeHeatmapAiAnalysis(d) {
+    const bs = calcHeatmapBuySellStats(d);
+    const price = Number(d?.price || 0);
+    const s0 = (d?.topShortLiq || [])[0];
+    const l0 = (d?.topLongLiq || [])[0];
+    const sPx = Number(s0?.price || 0);
+    const lPx = Number(l0?.price || 0);
+    const sM = Number(s0?.estLiqUsdM || bs.sellUsdM || 0);
+    const lM = Number(l0?.estLiqUsdM || bs.buyUsdM || 0);
+    const sDist = sPx > 0 && price > 0 ? Math.abs(sPx - price) : 9999;
+    const lDist = lPx > 0 && price > 0 ? Math.abs(price - lPx) : 9999;
+
+    let aiScore = (bs.buyPct - 50) * 1.1;
+    if (sPx > 0 && lPx > 0) {
+      if (sM > lM * 1.12 || sDist < lDist * 0.85) aiScore += 14;
+      else if (lM > sM * 1.12 || lDist < sDist * 0.85) aiScore -= 14;
+    }
+    const upPct = Math.max(12, Math.min(88, Math.round(50 + aiScore * 0.65)));
+    const dnPct = 100 - upPct;
+    const call = upPct >= 56 ? "BUY" : (dnPct >= 56 ? "SELL" : "WAIT");
+
+    const step = price > 10000 ? Math.max(220, price * 0.004) : Math.max(4.0, price * 0.0018);
+    const entry = price;
+    const sl = call === "SELL"
+      ? (sPx > entry ? sPx + step * 0.35 : entry + step * 1.2)
+      : (lPx > 0 && lPx < entry ? lPx - step * 0.35 : entry - step * 1.2);
+    const tp1 = call === "SELL"
+      ? (lPx > 0 && lPx < entry ? lPx : entry - step * 1.5)
+      : (sPx > entry ? sPx : entry + step * 1.5);
+    const tp2 = call === "SELL" ? tp1 - step * 1.2 : tp1 + step * 1.2;
+
+    const targetStr = call === "SELL"
+      ? `$${tp1.toFixed(2)} (Long Liq $${lM.toFixed(1)}M)`
+      : `$${tp1.toFixed(2)} (Short Liq $${sM.toFixed(1)}M)`;
+    const trapKm = call === "BUY"
+      ? `ប្រយ័ត្នកៀរក្រោម $${(lPx || entry - step).toFixed(2)} មុនឡើងកៀរ Short $${(sPx || tp1).toFixed(2)}`
+      : (call === "SELL"
+        ? `ប្រយ័ត្នកៀរលើ $${(sPx || entry + step).toFixed(2)} មុនទម្លាក់កៀរ Long $${(lPx || tp1).toFixed(2)}`
+        : `ទីផ្សារស្ថិតនៅកណ្ដាលរវាង Short $${(sPx || entry + step).toFixed(2)} និង Long $${(lPx || entry - step).toFixed(2)}`);
+    const summaryKm = call === "BUY"
+      ? `🧠 HEATMAP AI: 🟢 BUY (${upPct}%) — មេដែកទាញឡើងទៅ ${targetStr}`
+      : (call === "SELL"
+        ? `🧠 HEATMAP AI: 🔴 SELL (${dnPct}%) — មេដែកទាញចុះទៅ ${targetStr}`
+        : `🧠 HEATMAP AI: 🟡 WAIT (UP ${upPct}% / DN ${dnPct}%) — រង់ចាំ Breakout ច្បាស់`);
+    return { call, upPct, dnPct, entry, sl, tp1, tp2, targetStr, trapKm, summaryKm };
+  }
+
   function renderLiqInlineMini(d) {
     const miniCanvas = document.getElementById("liq-mini-canvas");
     if (!miniCanvas || !d || !Array.isArray(d.rows) || !Array.isArray(d.candles)) return;
@@ -5107,6 +5154,16 @@
         ctx.fillRect(hudX + 8, barY, buyW, 4);
         ctx.fillStyle = "#ef4444";
         ctx.fillRect(hudX + 8 + buyW, barY, barW - buyW, 4);
+
+        const hai = computeHeatmapAiAnalysis(d);
+        const aiY = hudY + hudH + 4;
+        ctx.fillStyle = "rgba(7, 11, 22, 0.86)";
+        ctx.fillRect(hudX, aiY, hudW, 18);
+        ctx.strokeStyle = hai.call === "BUY" ? "rgba(16, 185, 129, 0.65)" : (hai.call === "SELL" ? "rgba(239, 68, 68, 0.65)" : "rgba(250, 204, 21, 0.55)");
+        ctx.strokeRect(hudX, aiY, hudW, 18);
+        ctx.font = "bold 9.5px Consolas, sans-serif";
+        ctx.fillStyle = hai.call === "BUY" ? "#34d399" : (hai.call === "SELL" ? "#f87171" : "#fde047");
+        ctx.fillText(`🧠 AI: ${hai.call} (${hai.call === "SELL" ? hai.dnPct : hai.upPct}%) → TP1 $${hai.tp1.toFixed(2)} | SL $${hai.sl.toFixed(2)}`, hudX + 8, aiY + 12);
       }
     }
 
@@ -5155,9 +5212,11 @@
       const s0 = (d.topShortLiq || [])[0];
       const l0 = (d.topLongLiq || [])[0];
       const bs = calcHeatmapBuySellStats(d);
+      const hai = computeHeatmapAiAnalysis(d);
       bar.innerHTML =
-        `<span class="text-green" style="font-weight:800;">🟢 អ្នកទិញ BUY: ${bs.buyPct}% ($${bs.buyUsdM.toFixed(1)}M)</span>` +
-        `<span class="text-red" style="font-weight:800;">🔴 អ្នកលក់ SELL: ${bs.sellPct}% ($${bs.sellUsdM.toFixed(1)}M)</span>` +
+        `<span class="${hai.call === "BUY" ? "text-green" : (hai.call === "SELL" ? "text-red" : "text-amber")}" style="font-weight:800;">🧠 AI: ${hai.call} (${hai.call === "SELL" ? hai.dnPct : hai.upPct}%) → $${hai.tp1.toFixed(2)}</span>` +
+        `<span class="text-green" style="font-weight:800;">🟢 BUY: ${bs.buyPct}% ($${bs.buyUsdM.toFixed(1)}M)</span>` +
+        `<span class="text-red" style="font-weight:800;">🔴 SELL: ${bs.sellPct}% ($${bs.sellUsdM.toFixed(1)}M)</span>` +
         `<span class="text-gold" style="font-weight:700;">${bs.verdictKm}</span>` +
         `<span class="text-red">🔴 Sell Wall: ${s0 ? `$${Number(s0.price).toFixed(2)} ($${Number(s0.estLiqUsdM).toFixed(1)}M)` : "---"}</span>` +
         `<span class="text-cyan">⚡ ${escapeHtml(d.symbol || "XAUUSD")} [${escapeHtml(d.tf || state.activeTF)}] $${Number(d.price || 0).toFixed(2)}</span>` +
@@ -5166,6 +5225,20 @@
   }
 
   function renderAllHeatmapModules(d) {
+    const hai = computeHeatmapAiAnalysis(d || state.liqMap || {});
+    const hmAiBadge = document.getElementById("hm-ai-badge");
+    if (hmAiBadge) {
+      hmAiBadge.textContent = hai.call === "BUY" ? `🟢 BUY ${hai.upPct}%` : (hai.call === "SELL" ? `🔴 SELL ${hai.dnPct}%` : `🟡 WAIT (${hai.upPct}%/${hai.dnPct}%)`);
+      hmAiBadge.className = `badge ${hai.call === "BUY" ? "badge-green" : (hai.call === "SELL" ? "badge-red" : "badge-amber")}`;
+    }
+    const setHmAi = (id, txt) => { const el = document.getElementById(id); if (el) el.textContent = txt; };
+    setHmAi("hm-ai-summary", hai.summaryKm);
+    setHmAi("hm-ai-entry", `$${hai.entry.toFixed(2)}`);
+    setHmAi("hm-ai-sl", `$${hai.sl.toFixed(2)}`);
+    setHmAi("hm-ai-tp1", `$${hai.tp1.toFixed(2)}`);
+    setHmAi("hm-ai-tp2", `$${hai.tp2.toFixed(2)}`);
+    setHmAi("hm-ai-trap", hai.trapKm);
+
     const m = state.market || {};
     const q = m.quote || {};
     const a = m.analysis || {};
