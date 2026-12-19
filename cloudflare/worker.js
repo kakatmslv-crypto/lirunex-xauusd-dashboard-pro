@@ -811,6 +811,83 @@ async function getBtcLiveAiAnalysis(tf = "M15") {
   return out;
 }
 
+let ETH_NEWS_CACHE = { ts: 0, data: null };
+
+async function getEthLiveNewsAndAi() {
+  const now = Date.now();
+  if (ETH_NEWS_CACHE.data && now - ETH_NEWS_CACHE.ts < 8000) {
+    return ETH_NEWS_CACHE.data;
+  }
+  const [spot, macro, t24, prem, ccNews] = await Promise.all([
+    getFastSpotEth(),
+    getMacroFast(),
+    fetchJsonFast("https://api.binance.com/api/v3/ticker/24hr?symbol=ETHUSDT", 2200),
+    fetchJsonFast("https://fapi.binance.com/fapi/v1/premiumIndex?symbol=ETHUSDT", 2200),
+    fetchJsonFast("https://min-api.cryptocompare.com/data/v2/news/?categories=ETH,Ethereum&lang=EN", 2600),
+  ]);
+  const price = Number(spot.bid || 3200);
+  const chg24 = Number(t24?.priceChangePercent || 0);
+  const volUsdM = Number(t24?.quoteVolume || 0) / 1e6;
+  const fundingPct = Number(prem?.lastFundingRate || 0) * 100;
+  const dxyChg = Number(macro.DXY?.chgPct || 0);
+
+  let score = 0;
+  if (chg24 >= 1.2) score += 20;
+  else if (chg24 <= -1.2) score -= 20;
+  if (dxyChg <= -0.1) score += 15;
+  else if (dxyChg >= 0.1) score -= 15;
+  if (fundingPct < -0.005) score += 12;
+  else if (fundingPct > 0.025) score -= 12;
+
+  const rawNews = Array.isArray(ccNews?.Data) ? ccNews.Data.slice(0, 8) : [];
+  const headlines = rawNews.map((item) => {
+    const t = String(item.title || "");
+    const low = t.toLowerCase();
+    const isBull = /etf|inflow|surge|rally|upgrade|staking|approval|bull|record|buy|institution|blackrock/.test(low);
+    const isBear = /hack|sec|lawsuit|dump|crash|outflow|sell|bear|liquidation|delay|ban/.test(low);
+    const impact = isBull && !isBear ? "BULLISH" : (isBear && !isBull ? "BEARISH" : "NEUTRAL");
+    if (impact === "BULLISH") score += 4;
+    else if (impact === "BEARISH") score -= 4;
+    const dt = new Date(Number(item.published_on || Math.floor(now / 1000)) * 1000 + 7 * 3600 * 1000);
+    const hh = String(dt.getUTCHours()).padStart(2, "0");
+    const mm = String(dt.getUTCMinutes()).padStart(2, "0");
+    return {
+      title: t,
+      source: item.source_info?.name || item.source || "CryptoNews",
+      url: item.url || "#",
+      timePP: `${hh}:${mm}`,
+      impact,
+    };
+  });
+
+  const upPct = Math.max(15, Math.min(85, Math.round(50 + score * 0.6)));
+  const dnPct = 100 - upPct;
+  const verdict = upPct >= 56 ? "BUY" : (dnPct >= 56 ? "SELL" : "WAIT");
+  const summaryKm = verdict === "BUY"
+    ? `🟢 AI ព័ត៌មាន ETH ទំនោរឡើង (${upPct}%): Momentum ${chg24 >= 0 ? "+" : ""}${chg24.toFixed(2)}% • DXY ${dxyChg >= 0 ? "+" : ""}${dxyChg.toFixed(2)}%`
+    : (verdict === "SELL"
+      ? `🔴 AI ព័ត៌មាន ETH ទំនោរចុះ (${dnPct}%): សម្ពាធលក់/DXY ទាញចុះ (${chg24.toFixed(2)}%)`
+      : `🟡 AI ព័ត៌មាន ETH មធ្យម (UP ${upPct}% / DN ${dnPct}%): តាមដាន Breakout & ETF Flows`);
+
+  const out = {
+    ok: true,
+    symbol: "ETHUSD",
+    price,
+    chg24Pct: chg24,
+    volUsdM,
+    fundingPct,
+    dxyChgPct: dxyChg,
+    verdict,
+    upPct,
+    dnPct,
+    summaryKm,
+    headlines,
+    updatedAt: new Date(now).toISOString(),
+  };
+  ETH_NEWS_CACHE = { ts: now, data: out };
+  return out;
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -1014,6 +1091,10 @@ export default {
         ]);
         const an = computeIndicatorsAndAnalysis(candles, spot.bid, spot.ask, macro, sym);
         return jsonResp({ ok: true, symbol: sym, tf, verdict: an.overallSignal, grandSummaryKm: an.allAiMaster.verdictLineKm, providers: [] });
+      }
+
+      if (p === "/api/eth_live_news") {
+        return jsonResp(await getEthLiveNewsAndAi());
       }
 
       if (p === "/api/btc_live_ai") {
