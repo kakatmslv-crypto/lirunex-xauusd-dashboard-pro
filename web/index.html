@@ -17,7 +17,7 @@
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:image" content="https://lirunex-xauusd-dashboard-pro-kyci.vercel.app/assets/brand_banner.jpg" />
   <title>Lirunex XAUUSD Web Trading Dashboard Pro</title>
-  <link rel="stylesheet" href="styles.css?v=20261219btcorig" />
+  <link rel="stylesheet" href="styles.css?v=20261219mt5mix" />
 </head>
 <body>
   <!-- Security Login & Membership Gate (7-Day Free Trial, PRO $15, ULTRA $30 • Google & Telegram) -->
@@ -358,10 +358,12 @@
               <span id="mt5-pane-srv-title">MT5 SERVER LIVE TERMINAL (LIRUNEX / WEB.METATRADER.APP)</span>
               <span id="mt5-mix-badge" class="badge badge-green" style="font-size:9px;padding:1px 6px;">MT5+HEATMAP MIX</span>
               <button id="btn-mt5-hm-tog" type="button" class="tv-reset-btn active" title="បង្ហាញ/លាក់ Heatmap អ្នកទិញ និងលក់លើ MT5">&#x1F525; Heatmap MT5</button>
+              <button id="btn-mt5-cpy-mix" type="button" class="tv-reset-btn" title="Copy MT5 + Heatmap Mix Signal (Entry / SL / TP1 / TP2 / BUY-SELL)">&#x1F4CB; Copy MT5+HM</button>
               <button id="btn-mt5-web-reload" class="tv-reset-btn" title="Reload MT5 Web Terminal">&#x21bb; Reload</button>
               <a href="https://web.metatrader.app/terminal?lang=en" target="_blank" rel="noopener noreferrer" class="tv-reset-btn" style="text-decoration:none;" title="Open MetaTrader 5 Web Terminal in new tab">&#x2197; Pop-Out</a>
             </div>
             <iframe id="mt5-web-iframe" data-src="https://web.metatrader.app/terminal?lang=en" title="MetaTrader 5 Web Terminal" allow="clipboard-read; clipboard-write; fullscreen" allowfullscreen style="width:100%;height:100%;border:0;background:#0b0f17;"></iframe>
+            <canvas id="mt5-heatmap-overlay" style="position:absolute;top:30px;left:0;width:100%;height:calc(100% - 30px);pointer-events:none;z-index:6;"></canvas>
             <div id="mt5-heatmap-dock" class="tv-heatmap-dock">
               <div class="tv-hm-hdr">
                 <span>&#x1F525; MT5 SERVER MIX HEATMAP</span>
@@ -1912,6 +1914,6 @@
     <button type="button" data-mjump="history">&#x1F4DC; History</button>
   </nav>
 
-  <script src="app.js?v=20261219btcorig"></script>
+  <script src="app.js?v=20261219mt5mix"></script>
 </body>
 </html>
