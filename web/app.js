@@ -3052,7 +3052,7 @@
       if (changed) {
         if (state.chartMode !== "heatmap-only") drawChart();
         if (state.chartMode === "mt5" || state.chartMode === "mt5-heatmap") drawMt5MiniTickChart();
-        if (state.liqMap) {
+        if (state.liqMap && (state.liqMap.symbol || "XAUUSD").toUpperCase() === (state.activeSymbol || "XAUUSD").toUpperCase()) {
           state.liqMap.price = m.quote.bid;
           if (Array.isArray(state.liqMap.candles) && state.liqMap.candles.length) {
             const lhc = state.liqMap.candles[state.liqMap.candles.length - 1];
@@ -5611,6 +5611,8 @@
 
   function renderLiqHeatmapStudio(d) {
     if (!d || !d.ok) return;
+    if (!state.liqMapBySymbol) state.liqMapBySymbol = {};
+    state.liqMapBySymbol[(d.symbol || state.liqSymbol || "XAUUSD").toUpperCase()] = d;
     state.liqMap = d;
     const setT = (id, txt, cls = null) => {
       const el = document.getElementById(id);
@@ -5784,23 +5786,46 @@
     }
   }
 
-  function openLiqMapStudio() {
+  function openLiqMapStudio(symOverride) {
     if (!hasHeatmapAccess()) {
       promptHeatmapUpgradeModal();
       return;
     }
-    state.liqSymbol = state.activeSymbol || "XAUUSD";
+    const targetSym = typeof symOverride === "string" && symOverride ? symOverride.toUpperCase() : (state.liqSymbol || state.activeSymbol || "XAUUSD");
+    state.liqSymbol = targetSym;
     document.querySelectorAll("#liq-sym-group [data-lsym]").forEach((b) => b.classList.toggle("active", b.dataset.lsym === state.liqSymbol));
+    document.getElementById("btn-hm1-gold")?.classList.toggle("active", targetSym === "XAUUSD");
+    document.getElementById("btn-hm1-btc")?.classList.toggle("active", targetSym === "BTCUSD");
+    syncOriginalHeatmapLinks();
     const tabBtn = document.querySelector('.tab-btn[data-tab="liqmap"]');
     if (tabBtn) tabBtn.click();
     toggleLiqMapFullscreen(true);
+    if (state.liqMapBySymbol && state.liqMapBySymbol[targetSym]) {
+      renderLiqHeatmapStudio(state.liqMapBySymbol[targetSym]);
+    }
     fetchLiqHeatmap(false);
   }
 
-  document.getElementById("btn-open-liqmap")?.addEventListener("click", openLiqMapStudio);
-  document.getElementById("btn-liq-mini-full")?.addEventListener("click", openLiqMapStudio);
-  document.getElementById("liq-mini-canvas")?.addEventListener("click", openLiqMapStudio);
-  document.getElementById("btn-tv-hm-studio")?.addEventListener("click", openLiqMapStudio);
+  function switchHm1Symbol(sym) {
+    const targetSym = String(sym || "XAUUSD").toUpperCase();
+    state.liqSymbol = targetSym;
+    document.querySelectorAll("#liq-sym-group [data-lsym]").forEach((b) => b.classList.toggle("active", b.dataset.lsym === targetSym));
+    document.getElementById("btn-hm1-gold")?.classList.toggle("active", targetSym === "XAUUSD");
+    document.getElementById("btn-hm1-btc")?.classList.toggle("active", targetSym === "BTCUSD");
+    syncOriginalHeatmapLinks();
+    if (state.liqMapBySymbol && state.liqMapBySymbol[targetSym]) {
+      renderLiqHeatmapStudio(state.liqMapBySymbol[targetSym]);
+    }
+    fetchLiqHeatmap(false);
+  }
+
+  document.getElementById("btn-open-liqmap")?.addEventListener("click", () => openLiqMapStudio("XAUUSD"));
+  document.getElementById("btn-open-liqmap-btc")?.addEventListener("click", () => openLiqMapStudio("BTCUSD"));
+  document.getElementById("btn-hm1-gold")?.addEventListener("click", () => switchHm1Symbol("XAUUSD"));
+  document.getElementById("btn-hm1-btc")?.addEventListener("click", () => switchHm1Symbol("BTCUSD"));
+  document.getElementById("btn-liq-mini-full")?.addEventListener("click", () => openLiqMapStudio());
+  document.getElementById("liq-mini-canvas")?.addEventListener("click", () => openLiqMapStudio());
+  document.getElementById("btn-tv-hm-studio")?.addEventListener("click", () => openLiqMapStudio());
   document.querySelector('.tab-btn[data-tab="liqmap"]')?.addEventListener("click", () => {
     fetchLiqHeatmap(false);
   });
