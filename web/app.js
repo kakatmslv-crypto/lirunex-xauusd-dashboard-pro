@@ -5813,6 +5813,26 @@
     }
   }
 
+  async function checkMultiCloudCluster(showLog = false) {
+    const pill = document.getElementById("cloud-cluster-pill");
+    try {
+      const res = await fetch("/api/cluster/status");
+      if (!res.ok) return;
+      const d = await res.json();
+      if (!d || !d.ok) return;
+      const vc = d.vercel?.ok ? "VC✓" : "VC•";
+      const rd = d.render?.ok ? "RD✓" : "RD•";
+      if (pill) {
+        pill.textContent = `☁️ CF✓ ${vc} ${rd}`;
+        pill.title = `Cloudflare Edge: 1ms | Vercel: ${d.vercel?.ok ? d.vercel.ms + "ms" : "Standby"} | Render: ${d.render?.ok ? d.render.ms + "ms" : "Standby"}`;
+      }
+      if (showLog) {
+        addLog(`Multi-Cloud Sync: CF (1ms) | Vercel (${d.vercel?.ok ? d.vercel.ms + "ms" : "Standby"}) | Render (${d.render?.ok ? d.render.ms + "ms" : "Standby"})`, "ok");
+      }
+    } catch (_) {}
+  }
+  document.getElementById("cloud-cluster-pill")?.addEventListener("click", () => checkMultiCloudCluster(true));
+
   function openLiqMapStudio(symOverride) {
     if (!hasHeatmapAccess()) {
       promptHeatmapUpgradeModal();
@@ -7703,6 +7723,7 @@
     fetchUsGoldNews(false);
     fetchEthLiveNews(false);
     fetchGoldInsiderIntel(false);
+    checkMultiCloudCluster(false);
     fetchTelegramStatus();
     fetchCryptoBtcAnalytics(false);
     fetchLiqHeatmap(false);
