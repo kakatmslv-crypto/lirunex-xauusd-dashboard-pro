@@ -3135,6 +3135,19 @@
     document.querySelectorAll("#symbol-switch-group .seg-btn").forEach((b) => {
       b.classList.toggle("active", (b.dataset.sym || "XAUUSD") === clean);
     });
+    const zonePill = document.getElementById("active-zone-pill");
+    if (zonePill) {
+      if (clean === "BTCUSD") {
+        zonePill.textContent = "₿ BITCOIN ZONE";
+        zonePill.className = "badge badge-amber";
+      } else if (clean === "ETHUSD") {
+        zonePill.textContent = "Ξ ETHEREUM ZONE";
+        zonePill.className = "badge badge-cyan";
+      } else {
+        zonePill.textContent = "🪙 GOLD ZONE";
+        zonePill.className = "badge badge-gold";
+      }
+    }
     const tvTarget = tvSymOverride || (clean === "BTCUSD" ? "BINANCE:BTCUSDT" : (clean === "ETHUSD" ? "BINANCE:ETHUSDT" : "OANDA:XAUUSD"));
     state.tvSymbol = tvTarget;
     if (els.tvPaneLabel) {
@@ -5612,8 +5625,22 @@
   function renderLiqHeatmapStudio(d) {
     if (!d || !d.ok) return;
     if (!state.liqMapBySymbol) state.liqMapBySymbol = {};
-    state.liqMapBySymbol[(d.symbol || state.liqSymbol || "XAUUSD").toUpperCase()] = d;
+    const hmSym = (d.symbol || state.liqSymbol || "XAUUSD").toUpperCase();
+    state.liqMapBySymbol[hmSym] = d;
     state.liqMap = d;
+    const hmTitle = document.querySelector("#tab-liqmap .m31-title");
+    if (hmTitle) {
+      if (hmSym === "BTCUSD") {
+        hmTitle.innerHTML = "&#x20BF; BITCOIN (BTCUSD) LIQUIDATION HEATMAP PRO (Separate BTC Zone)";
+        hmTitle.style.color = "#fb923c";
+      } else if (hmSym === "ETHUSD") {
+        hmTitle.innerHTML = "&#x039E; ETHEREUM (ETHUSD) LIQUIDATION HEATMAP PRO (Separate ETH Zone)";
+        hmTitle.style.color = "#38bdf8";
+      } else {
+        hmTitle.innerHTML = "&#x1F525; GOLD USD (XAUUSD) LIQUIDATION HEATMAP PRO (Separate Gold Zone)";
+        hmTitle.style.color = "#fde047";
+      }
+    }
     const setT = (id, txt, cls = null) => {
       const el = document.getElementById(id);
       if (!el) return;
