@@ -7694,7 +7694,6 @@
     fetchGoldInsiderIntel(false);
     checkMultiCloudCluster(false);
     fetchTelegramStatus();
-    fetchCryptoBtcAnalytics(false);
     fetchLiqHeatmap(false);
     restartMarketTimer();
 
@@ -7728,12 +7727,6 @@
         }
       }, 20000);
       setInterval(() => { if (state.authenticated) fetchTelegramStatus(); }, 10000);
-      setInterval(() => {
-        const bpPane = document.getElementById("tab-btcpro");
-        if (!document.hidden && state.authenticated && ((bpPane && bpPane.classList.contains("active")) || state.activeSymbol === "BTCUSD")) {
-          fetchCryptoBtcAnalytics(false);
-        }
-      }, 15000);
     }
   }
 
