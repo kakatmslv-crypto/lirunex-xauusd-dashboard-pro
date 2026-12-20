@@ -1184,7 +1184,6 @@ export default {
           ok: true,
           pairs: [
             { symbol: "XAUUSD", price: macro.xauSpot, chgPct: 0, signal: macro.goldMacroBias.includes("BULL") ? "BUY" : "SELL" },
-            { symbol: "BTCUSD", price: macro.btcSpot, chgPct: 0, signal: "WAIT" },
             { symbol: "ETHUSD", price: macro.ethSpot, chgPct: 0, signal: "WAIT" },
             { symbol: "DXY", price: macro.DXY?.price, chgPct: macro.DXY?.chgPct || 0, signal: (macro.DXY?.chgPct || 0) >= 0 ? "SELL" : "BUY" },
             { symbol: "EURUSD", price: macro.EURUSD?.price, chgPct: macro.EURUSD?.chgPct || 0, signal: "WAIT" },
