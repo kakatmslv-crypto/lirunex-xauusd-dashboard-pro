@@ -4,7 +4,7 @@
   const state = {
     activeSymbol: (() => {
       try {
-        return localStorage.getItem("lirunex_active_sym") === "BTCUSD" ? "BTCUSD" : "XAUUSD";
+        return localStorage.getItem("lirunex_active_sym") === "ETHUSD" ? "ETHUSD" : "XAUUSD";
       } catch (_) {
         return "XAUUSD";
       }
@@ -21,7 +21,7 @@
     tvSymbol: (() => {
       try {
         const s = localStorage.getItem("lirunex_active_sym");
-        return s === "BTCUSD" ? "BINANCE:BTCUSDT" : (s === "ETHUSD" ? "BINANCE:ETHUSDT" : "OANDA:XAUUSD");
+        return s === "ETHUSD" ? "BINANCE:ETHUSDT" : "OANDA:XAUUSD";
       } catch (_) {
         return "OANDA:XAUUSD";
       }
@@ -2985,6 +2985,8 @@
       if (!res.ok) return;
       const tk = await res.json();
       if (!tk || !tk.ok || !tk.bid) return;
+      if (tk.symbol && String(tk.symbol).toUpperCase() !== sym) return;
+      if (sym === "XAUUSD" && (Number(tk.bid) < 1000 || Number(tk.bid) > 10000)) return;
       const rtt = Math.max(1, Math.round(performance.now() - tReq));
       const spdPill = document.getElementById("hdr-speed-pill");
       if (spdPill) {
@@ -4993,7 +4995,11 @@
     const visCenter = candles.length
       ? (Math.max(...candles.map((c) => Number(c.h))) + Math.min(...candles.map((c) => Number(c.l)))) * 0.5
       : (rawPMin + rawPMax) * 0.5;
-    const curPrice = Number(d.price || visCenter);
+    const rawCur = Number(d.price || visCenter);
+    const lastClose = candles.length ? Number(candles[candles.length - 1].c || visCenter) : visCenter;
+    const curPrice = (!Number.isFinite(rawCur) || rawCur <= 0 || rawCur > rawPMax * 1.25 || rawCur < rawPMin * 0.75)
+      ? lastClose
+      : rawCur;
     const pCenter = pZoom > 1.05 ? (curPrice * 0.55 + visCenter * 0.45) : (rawPMin + rawPMax) * 0.5;
     const halfSpan = (rawSpan * 0.5) / pZoom;
     const pMin = pZoom === 1.0 ? rawPMin : (pCenter - halfSpan);
@@ -5168,7 +5174,12 @@
           const cx = padL + (i + 0.5) * cellW;
           bctx.fillStyle = "#64748b";
           bctx.font = "9.5px Consolas, monospace";
-          bctx.fillText(candles[i].t || "", cx - 12, H - 7);
+          let tLbl = String(candles[i].t || "");
+          if (/^\d{5,}$/.test(tLbl)) {
+            const ep = Number(candles[i].time || 0);
+            tLbl = ep > 1e8 ? new Date((ep + 7 * 3600) * 1000).toISOString().slice(11, 16) : "";
+          }
+          bctx.fillText(tLbl, cx - 12, H - 7);
         }
       }
 
