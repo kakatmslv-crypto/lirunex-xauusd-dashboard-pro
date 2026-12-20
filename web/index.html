@@ -17,7 +17,7 @@
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:image" content="https://lirunex-xauusd-dashboard-pro-kyci.vercel.app/assets/brand_banner.jpg" />
   <title>Lirunex XAUUSD Web Trading Dashboard Pro</title>
-  <link rel="stylesheet" href="styles.css?v=20261219pro" />
+  <link rel="stylesheet" href="styles.css?v=20261220gbsep" />
 </head>
 <body>
   <!-- Security Login & Membership Gate (7-Day Free Trial, PRO $15, ULTRA $30 • Google & Telegram) -->
@@ -164,10 +164,11 @@
       </div>
 
       <div class="seg-group sym-switch" id="symbol-switch-group" title="Switch Active Terminal Pair (XAUUSD / BTCUSD / ETHUSD)">
-        <button class="seg-btn active" data-sym="XAUUSD">&#x1FA99; XAUUSD</button>
-        <button class="seg-btn" data-sym="BTCUSD">&#x20BF; BTCUSD</button>
-        <button class="seg-btn" data-sym="ETHUSD">&#x039E; ETHUSD</button>
+        <button class="seg-btn active" data-sym="XAUUSD">&#x1FA99; GOLD (XAUUSD)</button>
+        <button class="seg-btn" data-sym="BTCUSD">&#x20BF; BITCOIN (BTCUSD)</button>
+        <button class="seg-btn" data-sym="ETHUSD">&#x039E; ETH (ETHUSD)</button>
       </div>
+      <span id="active-zone-pill" class="badge badge-gold" style="font-size:10px;padding:3px 8px;">&#x1FA99; GOLD ZONE</span>
 
       <div class="ticker-strip">
         <div class="quote-box">
@@ -1455,6 +1456,7 @@
 
       <!-- Right Sidebar: Pro Control Panel -->
       <aside class="sidebar">
+        <div class="sb-zone-hdr sb-zone-gold">&#x1FA99; GOLD (XAUUSD) WORKSPACE</div>
         <!-- Always-Visible Live CoinAnk/Bookmap Gold Liquidation Heatmap Card -->
         <div class="card liq-inline-card" id="liq-inline-card">
           <div class="card-hdr">
@@ -1523,6 +1525,7 @@
         </div>
 
         <!-- Instant Bitcoin (BTCUSD) Live Signal & AI Setup Card -->
+        <div class="sb-zone-hdr sb-zone-btc">&#x20BF; BITCOIN (BTCUSD) WORKSPACE</div>
         <div class="card btc-signal-card" id="btc-signal-card">
           <div class="card-hdr">
             <span>&#x20BF; BITCOIN (BTCUSD) SIGNAL PRO</span>
@@ -1943,6 +1946,6 @@
     <button type="button" data-mjump="history">&#x1F4DC; History</button>
   </nav>
 
-  <script src="app.js?v=20261219pro"></script>
+  <script src="app.js?v=20261220gbsep"></script>
 </body>
 </html>
