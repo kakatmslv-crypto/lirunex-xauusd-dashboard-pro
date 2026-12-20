@@ -5838,11 +5838,10 @@
       promptHeatmapUpgradeModal();
       return;
     }
-    const targetSym = typeof symOverride === "string" && symOverride ? symOverride.toUpperCase() : (state.liqSymbol || state.activeSymbol || "XAUUSD");
+    const rawSym = typeof symOverride === "string" && symOverride ? symOverride.toUpperCase() : (state.liqSymbol || "XAUUSD");
+    const targetSym = rawSym === "ETHUSD" ? "ETHUSD" : "XAUUSD";
     state.liqSymbol = targetSym;
     document.querySelectorAll("#liq-sym-group [data-lsym]").forEach((b) => b.classList.toggle("active", b.dataset.lsym === state.liqSymbol));
-    document.getElementById("btn-hm1-gold")?.classList.toggle("active", targetSym === "XAUUSD");
-    document.getElementById("btn-hm1-btc")?.classList.toggle("active", targetSym === "BTCUSD");
     syncOriginalHeatmapLinks();
     const tabBtn = document.querySelector('.tab-btn[data-tab="liqmap"]');
     if (tabBtn) tabBtn.click();
@@ -5853,23 +5852,7 @@
     fetchLiqHeatmap(false);
   }
 
-  function switchHm1Symbol(sym) {
-    const targetSym = String(sym || "XAUUSD").toUpperCase();
-    state.liqSymbol = targetSym;
-    document.querySelectorAll("#liq-sym-group [data-lsym]").forEach((b) => b.classList.toggle("active", b.dataset.lsym === targetSym));
-    document.getElementById("btn-hm1-gold")?.classList.toggle("active", targetSym === "XAUUSD");
-    document.getElementById("btn-hm1-btc")?.classList.toggle("active", targetSym === "BTCUSD");
-    syncOriginalHeatmapLinks();
-    if (state.liqMapBySymbol && state.liqMapBySymbol[targetSym]) {
-      renderLiqHeatmapStudio(state.liqMapBySymbol[targetSym]);
-    }
-    fetchLiqHeatmap(false);
-  }
-
   document.getElementById("btn-open-liqmap")?.addEventListener("click", () => openLiqMapStudio("XAUUSD"));
-  document.getElementById("btn-open-liqmap-btc")?.addEventListener("click", () => openLiqMapStudio("BTCUSD"));
-  document.getElementById("btn-hm1-gold")?.addEventListener("click", () => switchHm1Symbol("XAUUSD"));
-  document.getElementById("btn-hm1-btc")?.addEventListener("click", () => switchHm1Symbol("BTCUSD"));
   document.getElementById("btn-liq-mini-full")?.addEventListener("click", () => openLiqMapStudio());
   document.getElementById("liq-mini-canvas")?.addEventListener("click", () => openLiqMapStudio());
   document.getElementById("btn-tv-hm-studio")?.addEventListener("click", () => openLiqMapStudio());
@@ -6086,34 +6069,9 @@
   document.getElementById("btn-hm1-full")?.addEventListener("click", openLiqMapStudio);
   function getCoinAnkOriginalUrl() {
     const sym = (state.liqSymbol || state.activeSymbol || "XAUUSD").toUpperCase();
-    const pair = sym === "BTCUSD" ? "BTCUSDT" : (sym === "ETHUSD" ? "ETHUSDT" : "XAUUSDT");
+    const pair = sym === "ETHUSD" ? "ETHUSDT" : "XAUUSDT";
     return `https://coinank.com/liqHeatMap/Binance/${pair}`;
   }
-  function openBtcOriginalHeatmapNow() {
-    state.liqSymbol = "BTCUSD";
-    document.querySelectorAll("#liq-sym-group [data-lsym]").forEach((b) => b.classList.toggle("active", b.dataset.lsym === "BTCUSD"));
-    toggleBtcProFullscreen(false);
-    const tabBtn = document.querySelector('.tab-btn[data-tab="liqmap"]');
-    if (tabBtn) tabBtn.click();
-    toggleLiqMapFullscreen(true);
-    const cvs = document.getElementById("liqmap-canvas");
-    const ifr = document.getElementById("liq-orig-iframe");
-    const btn = document.getElementById("btn-liq-orig-toggle");
-    if (ifr && cvs) {
-      ifr.classList.remove("hidden");
-      cvs.classList.add("hidden");
-      const url = "https://coinank.com/liqHeatMap/Binance/BTCUSDT";
-      if (ifr.src !== url) ifr.src = url;
-    }
-    if (btn) {
-      btn.classList.add("active");
-      btn.textContent = "🔥 Pro Heatmap";
-    }
-    syncOriginalHeatmapLinks();
-    fetchLiqHeatmap(false);
-  }
-  document.getElementById("btn-btc-orig-hm")?.addEventListener("click", openBtcOriginalHeatmapNow);
-  document.getElementById("btn-bp-orig-hm")?.addEventListener("click", openBtcOriginalHeatmapNow);
   function syncOriginalHeatmapLinks() {
     const url = getCoinAnkOriginalUrl();
     const ext1 = document.getElementById("btn-hm1-orig-ext");
