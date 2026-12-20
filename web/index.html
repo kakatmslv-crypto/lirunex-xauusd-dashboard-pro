@@ -17,7 +17,7 @@
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:image" content="https://lirunex-xauusd-dashboard-pro-kyci.vercel.app/assets/brand_banner.jpg" />
   <title>Lirunex XAUUSD Web Trading Dashboard Pro</title>
-  <link rel="stylesheet" href="styles.css?v=20261220fixprice" />
+  <link rel="stylesheet" href="styles.css?v=20261220nobtc" />
 </head>
 <body>
   <!-- Security Login & Membership Gate (7-Day Free Trial, PRO $15, ULTRA $30 • Google & Telegram) -->
@@ -206,7 +206,6 @@
         <button id="btn-focus-ai" class="tf-btn math31-top-btn" title="ChatGPT + ALL AI វិភាគមាសមុន &amp; ចាប់ល្បិចម្ចាស់ផ្សារ">&#x1F9E0; ChatGPT + ALL AI</button>
         <button id="btn-open-liqmap" class="tf-btn btcpro-top-btn" title="Open Gold USD Liquidation Heatmap Studio (CoinAnk / Bookmap Style)">&#x1F525; Liq Heatmap</button>
         <button id="btn-open-math31" class="tf-btn math31-top-btn" title="Open Large Gold 31-Chapter Math Auto Calculator Panel">&#x1F9EE; មាស 31 Math PRO</button>
-        <button id="btn-open-btcstudio" class="tf-btn btcpro-top-btn" title="Open Crypto & BTC Mathematics + Market Analysis Studio">&#x20BF; Crypto BTC Math</button>
         <button id="btn-open-websig" class="tf-btn" title="Open Multi-Web Gold Signals Aggregator">&#x1F310; Web Signals</button>
         <button id="btn-open-scanner" class="tf-btn scanner-jump-btn" title="Open Market Scanner XAUUSD PRO">Scanner PRO</button>
         <button id="btn-open-backtest" class="tf-btn" title="Backtest &amp; Market Replay PRO (StrategyTune Engine)">Replay / Test</button>
@@ -425,7 +424,6 @@
             <button class="tab-btn" data-tab="allai">&#x1F9E0; ChatGPT &amp; ALL-AI</button>
             <button class="tab-btn" data-tab="liqmap">&#x1F525; Liq Heatmap Gold</button>
             <button class="tab-btn" data-tab="math31">&#x1F9EE; មាស 31 Math PRO</button>
-            <button class="tab-btn" data-tab="btcpro">&#x20BF; Crypto BTC PRO</button>
             <button class="tab-btn" data-tab="websignals">&#x1F310; Web Signals (<span id="tab-ws-badge">---</span>)</button>
             <button class="tab-btn" data-tab="backtest">Backtest / Replay PRO</button>
             <button class="tab-btn" data-tab="news">&#x1F4F0; ព័ត៌មានធំមាស (<span id="tab-news-count">BIG</span>)</button>
@@ -984,150 +982,6 @@
           </div>
 
           <!-- Dedicated Crypto & Bitcoin Mathematics + Analysis Studio -->
-          <div id="tab-btcpro" class="tab-pane">
-            <div class="m31-shell">
-              <div class="m31-topbar">
-                <div>
-                  <h3 class="m31-title" style="color:#fbbf24;">&#x20BF; CRYPTO &amp; BITCOIN QUANT MATHEMATICS + ANALYSIS STUDIO</h3>
-                  <div class="m31-sub">ប្រព័ន្ធគណិតវិទ្យា និងវិភាគ Crypto BTC: Stock-to-Flow (S2F) &bull; Power-Law &bull; Mayer Multiple &bull; Safe Leverage &bull; Liquidation &bull; DCA + Top-8 Coins</div>
-                </div>
-                <div class="m31-top-btns">
-                  <button id="btn-btcpro-refresh" type="button" class="close-btn text-gold">&#x21bb; Refresh BTC Math</button>
-                  <button id="btn-btcpro-tg" type="button" class="close-btn text-green">&#x1F4F2; Send BTC Math to TG</button>
-                  <button id="btn-btcpro-chart" type="button" class="close-btn text-cyan">&#x1F4C8; Open BTC Chart</button>
-                  <button id="btn-btcpro-expand" type="button" class="close-btn text-gold">&#x26F6; Full Screen</button>
-                  <button id="btn-btcpro-close" type="button" class="close-btn text-red">&#x2715; Close</button>
-                </div>
-              </div>
-
-              <!-- Live BTC Crypto Hero KPI Strip -->
-              <div class="m31-hero-grid">
-                <div class="m31-hero-card">
-                  <span>BTC Live Price (USD / KHR)</span>
-                  <strong id="bp-live-px" class="text-gold">$---</strong>
-                </div>
-                <div class="m31-hero-card">
-                  <span>Power-Law Fair Value &amp; Zone</span>
-                  <strong id="bp-pl-fair" class="text-cyan">$---</strong>
-                </div>
-                <div class="m31-hero-card">
-                  <span>Mayer &bull; S2F &bull; Dominance</span>
-                  <strong id="bp-mayer-s2f" class="text-amber">---</strong>
-                </div>
-                <div class="m31-hero-card">
-                  <span>Funding 8h &bull; VaR 95% &bull; Safe Lev</span>
-                  <strong id="bp-vol-lev" class="text-red">---</strong>
-                </div>
-                <div class="m31-hero-card">
-                  <span>Monte Carlo 30d &bull; Risk-Parity</span>
-                  <strong id="bp-mc-summary" class="text-gold">---</strong>
-                </div>
-                <div class="m31-hero-card">
-                  <span>1 BTC = Gold (oz) &bull; Mempool</span>
-                  <strong id="bp-gold-mem" class="text-gold">---</strong>
-                </div>
-                <div class="m31-hero-card" style="grid-column: span 2;">
-                  <span>BTC Signal (Entry / SL / TP1 / TP2 / TP3)</span>
-                  <strong id="bp-signal-verdict" class="text-green">ANALYZING</strong>
-                </div>
-              </div>
-
-              <!-- Live AI BTC Catalysts & What Affects BTC Right Now -->
-              <div id="btc-ai-live-panel" class="allai-big-panel" style="margin-bottom:10px;border-color:rgba(56,189,248,0.45);">
-                <div class="allai-big-panel-hdr">
-                  <span>&#x1F9E0; AI LIVE BTC ANALYZER (កត្តាប៉ះពាល់ BTC ផ្ទាល់ &bull; វិភាគឡើង/ចុះ)</span>
-                  <div style="display:flex;align-items:center;gap:6px;">
-                    <span id="bp-ai-verdict-badge" class="badge badge-amber">ANALYZING</span>
-                    <button id="btn-bp-ai-refresh" type="button" class="mini-btn" style="padding:2px 8px;font-size:10px;color:#38bdf8;border-color:rgba(56,189,248,0.5);">&#x21bb; វិភាគ Live</button>
-                  </div>
-                </div>
-                <div class="of-pressure-row" style="margin:6px 0;">
-                  <span id="bp-ai-up-pct" class="text-green">🟢 ឡើង 50%</span>
-                  <div class="of-bar-track"><div id="bp-ai-bar-up" class="of-bar-buy" style="width:50%"></div></div>
-                  <span id="bp-ai-dn-pct" class="text-red">🔴 ចុះ 50%</span>
-                </div>
-                <div id="bp-ai-summary" class="text-gold" style="font-size:11.5px;font-weight:700;margin-bottom:6px;">កំពុងវិភាគកត្តាប៉ះពាល់ BTC Live...</div>
-                <div id="bp-ai-factors" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:6px;"></div>
-              </div>
-
-              <!-- Live Monte Carlo GBM Fan & Power-Law Corridor Visualizer -->
-              <div class="bp-viz-box">
-                <div class="bp-viz-hdr">
-                  <span>&#x1F52E; MONTE CARLO GBM CONE (7D / 30D / 90D) &amp; POWER-LAW VALUATION CORRIDOR</span>
-                  <span id="bp-viz-meta" class="muted-small">Loading simulation...</span>
-                </div>
-                <canvas id="bp-mc-canvas" height="170"></canvas>
-              </div>
-
-              <!-- Auto Interactive BTC Leveraged Trade & DCA Calculator -->
-              <div class="m31-calc-box">
-                <div class="m31-calc-presets" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
-                  <span class="muted-small">Quick Risk Presets:</span>
-                  <button type="button" class="preset-btn text-green" data-bppreset="safe">&#x1F6E1; Safe 2x (SL 2% / TP 6%)</button>
-                  <button type="button" class="preset-btn text-gold" data-bppreset="bal">&#x2696; Balanced 5x (SL 2% / TP 5%)</button>
-                  <button type="button" class="preset-btn text-red" data-bppreset="sniper">&#x26A1; Sniper 10x (SL 1.2% / TP 4%)</button>
-                </div>
-                <div class="m31-calc-inputs">
-                  <label>ទុន Capital ($) <input id="bp-in-cap" type="number" value="1000" min="10" step="50" /></label>
-                  <label>Side <select id="bp-in-side" style="width:100%;background:#0a0e17;color:#f8fafc;border:1px solid #334155;border-radius:5px;padding:5px 8px;font-size:12px;"><option value="BUY" selected>LONG (BUY)</option><option value="SELL">SHORT (SELL)</option></select></label>
-                  <label>Leverage (1x-50x) <input id="bp-in-lev" type="number" value="5" min="1" max="50" step="1" /></label>
-                  <label>SL Distance (%) <input id="bp-in-slpct" type="number" value="2.0" min="0.2" max="50" step="0.2" /></label>
-                  <label>TP Target (%) <input id="bp-in-tppct" type="number" value="5.0" min="0.5" max="200" step="0.5" /></label>
-                  <label>DCA $/ខែ <input id="bp-in-dca" type="number" value="200" min="10" step="20" /></label>
-                  <label>រយៈពេល (ខែ) <input id="bp-in-months" type="number" value="12" min="1" max="120" step="1" /></label>
-                  <label>អត្រា ៛ / $ <input id="bp-in-khr" type="number" value="4050" min="3500" max="5000" step="10" /></label>
-                </div>
-                <div class="m31-calc-results">
-                  <span>Position Size: <strong id="bp-c-btc" class="text-gold">--- BTC</strong></span>
-                  <span>Satoshis: <strong id="bp-c-sats" class="text-cyan">--- Sats</strong></span>
-                  <span>Est. Liq Price: <strong id="bp-c-liq" class="text-red">$---</strong></span>
-                  <span>SL Risk: <strong id="bp-c-risk" class="text-red">-$---</strong></span>
-                  <span>Net TP Profit: <strong id="bp-c-tp" class="text-green">+$---</strong></span>
-                  <span>Profit (KHR): <strong id="bp-c-khr" class="text-cyan">--- ៛</strong></span>
-                  <span>DCA Future Value (+18%/yr): <strong id="bp-c-dca" class="text-gold">$---</strong></span>
-                </div>
-              </div>
-
-              <!-- Category Filter Pills for 12 Crypto Math Modules -->
-              <div class="m31-filters" id="btcpro-filter-group">
-                <button type="button" class="seg-btn active" data-bpcat="ALL">ទាំង ១២ ផ្នែក (ALL 12)</button>
-                <button type="button" class="seg-btn" data-bpcat="onchain">On-Chain &bull; S2F &bull; Gold-BTC</button>
-                <button type="button" class="seg-btn" data-bpcat="valuation">Power-Law &bull; Mayer &bull; Monte Carlo</button>
-                <button type="button" class="seg-btn" data-bpcat="risk">Funding &bull; VaR 95% &bull; Safe Leverage</button>
-                <button type="button" class="seg-btn" data-bpcat="ai">AI Quant &bull; Signal BUY/SELL</button>
-              </div>
-
-              <!-- 12 Crypto/BTC Quant Cards -->
-              <div id="btcpro-cards-grid" class="m31-grid">
-                <div class="empty-cell">កំពុងគណនាប្រព័ន្ធគណិតវិទ្យា Crypto BTC ទាំង ១២ ផ្នែក...</div>
-              </div>
-
-              <!-- Live Top-8 Crypto Market Scanner -->
-              <div class="bt-table-wrap" style="max-height:260px;">
-                <table class="data-table scanner-table">
-                  <thead>
-                    <tr>
-                      <th>Coin</th>
-                      <th>Price ($)</th>
-                      <th>24h %</th>
-                      <th>MCap ($B)</th>
-                      <th>M15</th>
-                      <th>H1</th>
-                      <th>H4</th>
-                      <th>RSI(14)</th>
-                      <th>ADX</th>
-                      <th>Signal</th>
-                      <th>View</th>
-                    </tr>
-                  </thead>
-                  <tbody id="btcpro-coins-tbody">
-                    <tr><td colspan="11" class="empty-cell">Loading live Top-8 Crypto coins...</td></tr>
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          </div>
-
           <!-- Dedicated BIG ALL-AI Pre-Move & Gold Market Maker Tricks Studio -->
           <div id="tab-allai" class="tab-pane">
             <div class="m31-shell">
@@ -1904,6 +1758,6 @@
     <button type="button" data-mjump="history">&#x1F4DC; History</button>
   </nav>
 
-  <script src="app.js?v=20261220fixprice"></script>
+  <script src="app.js?v=20261220nobtc"></script>
 </body>
 </html>
