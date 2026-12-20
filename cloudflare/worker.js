@@ -888,10 +888,87 @@ async function getEthLiveNewsAndAi() {
   return out;
 }
 
+const VERCEL_ORIGIN = "https://lirunex-xauusd-pro.vercel.app";
+const DEFAULT_RENDER_ORIGIN = "https://lirunex-xauusd-dashboard-pro.onrender.com";
+
+async function pingOrigin(name, url) {
+  const t0 = Date.now();
+  const ctrl = new AbortController();
+  const tm = setTimeout(() => ctrl.abort(), 3500);
+  try {
+    const r = await fetch(url, { signal: ctrl.signal, headers: { "User-Agent": "LirunexCloudBridge/1.0" } });
+    return { name, ok: r.ok, status: r.status, ms: Date.now() - t0, url };
+  } catch (e) {
+    return { name, ok: false, status: 0, ms: Date.now() - t0, url };
+  } finally {
+    clearTimeout(tm);
+  }
+}
+
+async function proxyUpstream(request, env, pathAndQuery) {
+  const origins = [
+    env?.RENDER_URL || DEFAULT_RENDER_ORIGIN,
+    VERCEL_ORIGIN,
+  ];
+  for (const base of origins) {
+    const target = base.replace(/\/$/, "") + pathAndQuery;
+    const ctrl = new AbortController();
+    const tm = setTimeout(() => ctrl.abort(), 5000);
+    try {
+      const init = {
+        method: request.method,
+        headers: request.headers,
+        signal: ctrl.signal,
+      };
+      if (request.method !== "GET" && request.method !== "HEAD") {
+        init.body = await request.clone().arrayBuffer();
+      }
+      const resp = await fetch(target, init);
+      clearTimeout(tm);
+      if (resp.status < 500) {
+        const hdrs = new Headers(resp.headers);
+        hdrs.set("X-Lirunex-Upstream", base);
+        return new Response(resp.body, { status: resp.status, headers: hdrs });
+      }
+    } catch (_) {
+      clearTimeout(tm);
+    }
+  }
+  return null;
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     const p = url.pathname;
+
+    if (request.method === "OPTIONS" && p.startsWith("/api/")) {
+      const orig = request.headers.get("Origin") || "*";
+      return new Response(null, {
+        status: 204,
+        headers: {
+          "Access-Control-Allow-Origin": orig,
+          "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+          "Access-Control-Allow-Headers": "Content-Type, Authorization",
+          "Access-Control-Allow-Credentials": "true",
+        },
+      });
+    }
+
+    if (p === "/api/cluster/status") {
+      const renderUrl = (env?.RENDER_URL || DEFAULT_RENDER_ORIGIN).replace(/\/$/, "");
+      const [vc, rd] = await Promise.all([
+        pingOrigin("Vercel", `${VERCEL_ORIGIN}/api/health`),
+        pingOrigin("Render", `${renderUrl}/healthz`),
+      ]);
+      return jsonResp({
+        ok: true,
+        cloudflare: { name: "Cloudflare Edge", ok: true, status: 200, ms: 1 },
+        vercel: vc,
+        render: rd,
+        connected: Boolean(vc.ok || rd.ok),
+      });
+    }
 
     if (p === "/healthz" || p === "/api/health") {
       return jsonResp({ ok: true, service: "lirunex-xauusd-pro", runtime: "cloudflare-workers-native" });
@@ -1309,6 +1386,10 @@ export default {
       if (p === "/api/backup/json") {
         return jsonResp({ ok: true, exportedAt: new Date().toISOString(), runtime: "cloudflare-workers" });
       }
+
+      // Forward any remaining Python/desktop-specific routes to Render / Vercel upstream
+      const proxied = await proxyUpstream(request, env, p + url.search);
+      if (proxied) return proxied;
 
       return jsonResp({ ok: true, items: [], news: [], status: "CLOUDFLARE_EDGE_OK" });
     }
