@@ -4069,7 +4069,7 @@ body.ultra-focus-mode #ai-council-box,
 body.ultra-focus-mode #mobile-dock {
   display: none !important;
 }
-body.ultra-focus-mode .ledger-tabs .tab-btn:not([data-tab="allai"]):not([data-tab="liqmap"]) {
+body.ultra-focus-mode .ledger-tabs .tab-btn:not([data-tab="allai"]):not([data-tab="liqmap"]):not([data-tab="beaconhm"]) {
   display: none !important;
 }
 body.ultra-focus-mode #heatmap-only-wrap {
