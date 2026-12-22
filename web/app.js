@@ -4881,12 +4881,58 @@
     const sDist = sPx > 0 && price > 0 ? Math.abs(sPx - price) : 9999;
     const lDist = lPx > 0 && price > 0 ? Math.abs(price - lPx) : 9999;
 
-    let aiScore = (bs.buyPct - 50) * 1.1;
-    if (sPx > 0 && lPx > 0) {
-      if (sM > lM * 1.12 || sDist < lDist * 0.85) aiScore += 14;
-      else if (lM > sM * 1.12 || lDist < sDist * 0.85) aiScore -= 14;
+    // 1) Orderbook Buy/Sell Liquidity Balance
+    let aiScore = (bs.buyPct - 50) * 0.7;
+
+    // 2) Live Candle Momentum Flow (last 8 bars)
+    const bars = Array.isArray(d?.candles) ? d.candles.slice(-8) : [];
+    let bullBars = 0, bearBars = 0, netBody = 0, avgRng = 0;
+    for (const b of bars) {
+      const o = Number(b?.o || 0), c = Number(b?.c || 0), h = Number(b?.h || 0), l = Number(b?.l || 0);
+      if (c >= o) bullBars++; else bearBars++;
+      netBody += (c - o);
+      avgRng += Math.max(0.01, h - l);
     }
-    const upPct = Math.max(12, Math.min(88, Math.round(50 + aiScore * 0.65)));
+    if (bars.length > 0) {
+      const barRatio = (bullBars - bearBars) / bars.length;
+      const momRatio = avgRng > 0 ? Math.max(-1, Math.min(1, netBody / avgRng)) : 0;
+      aiScore += barRatio * 14 + momRatio * 12;
+    }
+
+    // 3) Live Tick & Tape/Delta Flow
+    const tick = computeTickHeatmapSetup(d);
+    const tickPct = Number(tick?.pct ?? 50);
+    if ((tick?.totalTicks || 0) >= 3) aiScore += (tickPct - 50) * 0.45;
+
+    const tape = (state.liveTape || []).slice(0, 30);
+    let tapeBuy = 0, tapeSell = 0;
+    for (const t of tape) {
+      const sz = Number(t?.size || 1);
+      if (t?.side === "BUY") tapeBuy += sz; else tapeSell += sz;
+    }
+    const tapeTot = tapeBuy + tapeSell;
+    const tapePct = tapeTot > 0 ? Math.round((tapeBuy / tapeTot) * 100) : 50;
+    if (tapeTot > 0) aiScore += (tapePct - 50) * 0.35;
+
+    // 4) Order Flow Pressure
+    const ofPct = Number(state.market?.analysis?.orderFlow?.buyPressurePct);
+    if (Number.isFinite(ofPct)) aiScore += (ofPct - 50) * 0.3;
+
+    // 5) Macro DXY Inverse Flow (Gold XAUUSD: DXY↑ -> XAU↓, DXY↓ -> XAU↑)
+    const dxyChg = Number(state.market?.macro?.DXY?.chgPct);
+    const isGold = state.activeSymbol !== "ETHUSD";
+    if (isGold && Number.isFinite(dxyChg) && Math.abs(dxyChg) >= 0.03) {
+      const dxyImpact = Math.min(14, Math.abs(dxyChg) * 22);
+      aiScore += dxyChg > 0 ? -dxyImpact : dxyImpact;
+    }
+
+    // 6) Liquidity Magnet Weight (secondary to live flow)
+    if (sPx > 0 && lPx > 0) {
+      if (sM > lM * 1.12 || sDist < lDist * 0.85) aiScore += 10;
+      else if (lM > sM * 1.12 || lDist < sDist * 0.85) aiScore -= 10;
+    }
+
+    const upPct = Math.max(10, Math.min(90, Math.round(50 + aiScore * 0.65)));
     const dnPct = 100 - upPct;
     const call = upPct >= 56 ? "BUY" : (dnPct >= 56 ? "SELL" : "WAIT");
 
@@ -4900,20 +4946,23 @@
       : (sPx > entry ? sPx : entry + step * 1.5);
     const tp2 = call === "SELL" ? tp1 - step * 1.2 : tp1 + step * 1.2;
 
+    const dxyTag = isGold && Number.isFinite(dxyChg) ? ` • DXY ${dxyChg >= 0 ? "+" : ""}${dxyChg.toFixed(2)}%` : "";
+    const flowTag = `🕯️${bullBars}↑/${bearBars}↓ • ⚡Tick ${tickPct}% • Tape ${tapePct}%${dxyTag}`;
+
     const targetStr = call === "SELL"
       ? `$${tp1.toFixed(2)} (Long Liq $${lM.toFixed(1)}M)`
       : `$${tp1.toFixed(2)} (Short Liq $${sM.toFixed(1)}M)`;
     const trapKm = call === "BUY"
-      ? `ប្រយ័ត្នកៀរក្រោម $${(lPx || entry - step).toFixed(2)} មុនឡើងកៀរ Short $${(sPx || tp1).toFixed(2)}`
+      ? `លំហូរឡើង (${flowTag}) — ប្រយ័ត្នកៀរក្រោម $${(lPx || entry - step).toFixed(2)} មុនឡើងកៀរ Short $${(sPx || tp1).toFixed(2)}`
       : (call === "SELL"
-        ? `ប្រយ័ត្នកៀរលើ $${(sPx || entry + step).toFixed(2)} មុនទម្លាក់កៀរ Long $${(lPx || tp1).toFixed(2)}`
-        : `ទីផ្សារស្ថិតនៅកណ្ដាលរវាង Short $${(sPx || entry + step).toFixed(2)} និង Long $${(lPx || entry - step).toFixed(2)}`);
+        ? `លំហូរចុះ (${flowTag}) — ប្រយ័ត្នកៀរលើ $${(sPx || entry + step).toFixed(2)} មុនទម្លាក់កៀរ Long $${(lPx || tp1).toFixed(2)}`
+        : `លំហូរស្មើ (${flowTag}) — រវាង Short $${(sPx || entry + step).toFixed(2)} និង Long $${(lPx || entry - step).toFixed(2)}`);
     const summaryKm = call === "BUY"
-      ? `🧠 HEATMAP AI: 🟢 BUY (${upPct}%) — មេដែកទាញឡើងទៅ ${targetStr}`
+      ? `🧠 HEATMAP AI (តាមលំហូរ): 🟢 BUY (${upPct}%) — មេដែកទាញឡើងទៅ ${targetStr}`
       : (call === "SELL"
-        ? `🧠 HEATMAP AI: 🔴 SELL (${dnPct}%) — មេដែកទាញចុះទៅ ${targetStr}`
-        : `🧠 HEATMAP AI: 🟡 WAIT (UP ${upPct}% / DN ${dnPct}%) — រង់ចាំ Breakout ច្បាស់`);
-    return { call, upPct, dnPct, entry, sl, tp1, tp2, targetStr, trapKm, summaryKm };
+        ? `🧠 HEATMAP AI (តាមលំហូរ): 🔴 SELL (${dnPct}%) — មេដែកទាញចុះទៅ ${targetStr}`
+        : `🧠 HEATMAP AI (តាមលំហូរ): 🟡 WAIT (UP ${upPct}% / DN ${dnPct}%) — រង់ចាំ Breakout ច្បាស់`);
+    return { call, upPct, dnPct, entry, sl, tp1, tp2, targetStr, trapKm, summaryKm, flowTag };
   }
 
   function computeTickHeatmapSetup(d) {
@@ -5777,7 +5826,7 @@
     setT("bh-dir", `${hai.call === "BUY" ? "🟢 ឡើង BUY" : (hai.call === "SELL" ? "🔴 ចុះ SELL" : "🟡 WAIT")} (${dirPct}%)`, hai.call === "BUY" ? "text-green" : (hai.call === "SELL" ? "text-red" : "text-amber"));
     setT("bh-tp", `$${hai.tp1.toFixed(2)} / $${hai.tp2.toFixed(2)}`);
     setT("bh-sl", `$${hai.sl.toFixed(2)}`);
-    setT("bh-bs", `BUY ${bs.buyPct}% | SELL ${bs.sellPct}%`);
+    setT("bh-bs", `BUY ${bs.buyPct}% | SELL ${bs.sellPct}% (${hai.flowTag || ""})`);
     setT("beacon-hm-summary", `${hai.summaryKm} • ${hai.trapKm}`);
 
     ctx.fillStyle = "#060b16";
