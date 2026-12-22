@@ -17,7 +17,7 @@
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:image" content="https://lirunex-xauusd-dashboard-pro-kyci.vercel.app/assets/brand_banner.jpg" />
   <title>Lirunex XAUUSD Web Trading Dashboard Pro</title>
-  <link rel="stylesheet" href="styles.css?v=20261220nobtc" />
+  <link rel="stylesheet" href="styles.css?v=20261222beacon" />
 </head>
 <body>
   <!-- Security Login & Membership Gate (7-Day Free Trial, PRO $15, ULTRA $30 • Google & Telegram) -->
@@ -205,6 +205,7 @@
         </div>
         <button id="btn-focus-ai" class="tf-btn math31-top-btn" title="ChatGPT + ALL AI វិភាគមាសមុន &amp; ចាប់ល្បិចម្ចាស់ផ្សារ">&#x1F9E0; ChatGPT + ALL AI</button>
         <button id="btn-open-liqmap" class="tf-btn btcpro-top-btn" title="Open Gold USD Liquidation Heatmap Studio (CoinAnk / Bookmap Style)">&#x1F525; Liq Heatmap</button>
+        <button id="btn-open-beaconhm" class="tf-btn math31-top-btn" title="Heatmap បង្ហាញទិសដៅបង្គោលមុនផ្សារដើរ (Pre-Move Beacon Heatmap)">&#x1F3AF; បង្គោលមុន</button>
         <button id="btn-open-math31" class="tf-btn math31-top-btn" title="Open Large Gold 31-Chapter Math Auto Calculator Panel">&#x1F9EE; មាស 31 Math PRO</button>
         <button id="btn-open-websig" class="tf-btn" title="Open Multi-Web Gold Signals Aggregator">&#x1F310; Web Signals</button>
         <button id="btn-open-scanner" class="tf-btn scanner-jump-btn" title="Open Market Scanner XAUUSD PRO">Scanner PRO</button>
@@ -401,6 +402,7 @@
               <button id="btn-hm1-pal" type="button" class="tv-reset-btn active" title="Cycle Viridis / Plasma / Bookmap / Inferno">&#x1F3A8; Viridis</button>
               <button id="btn-hm1-bub" type="button" class="tv-reset-btn active" title="Toggle Bookmap Volume Balloons">&#x1F388; បាឡុង: ON</button>
               <button id="btn-hm1-tick" type="button" class="tv-reset-btn active" title="បើក/បិទ Tick Heatmap Setup Live">&#x26A1; Tick Setup: ON</button>
+              <button id="btn-hm1-beacon" type="button" class="tv-reset-btn active" title="បង្ហាញទិសដៅបង្គោលមុនផ្សារដើរ">&#x1F3AF; បង្គោលមុន: ON</button>
               <button id="btn-hm1-refresh" type="button" class="tv-reset-btn" title="Refresh Live Heatmap">&#x21bb; Refresh</button>
               <button id="btn-hm1-orig" type="button" class="tv-reset-btn" title="ភ្ជាប់ផ្ទាល់ជាមួយ Heatmap Original (CoinAnk Live)">&#x1F310; Original Live</button>
               <a id="btn-hm1-orig-ext" href="https://coinank.com/liqHeatMap/Binance/XAUUSDT" target="_blank" rel="noopener" class="tv-reset-btn" style="text-decoration:none;" title="បើក CoinAnk Original ក្នុង Tab ថ្មី">&#x2197; CoinAnk</a>
@@ -423,6 +425,7 @@
             <button class="tab-btn" data-tab="scanner">Scanner XAUUSD PRO (<span id="tab-scan-count">0 SIG</span>)</button>
             <button class="tab-btn" data-tab="allai">&#x1F9E0; ChatGPT &amp; ALL-AI</button>
             <button class="tab-btn" data-tab="liqmap">&#x1F525; Liq Heatmap Gold</button>
+            <button class="tab-btn" data-tab="beaconhm">&#x1F3AF; បង្គោលមុន Heatmap</button>
             <button class="tab-btn" data-tab="math31">&#x1F9EE; មាស 31 Math PRO</button>
             <button class="tab-btn" data-tab="websignals">&#x1F310; Web Signals (<span id="tab-ws-badge">---</span>)</button>
             <button class="tab-btn" data-tab="backtest">Backtest / Replay PRO</button>
@@ -1299,6 +1302,45 @@
               </tbody>
             </table>
           </div>
+
+          <!-- Dedicated Pre-Move Beacon Heatmap Studio (ទិសដៅបង្គោលមុនផ្សារដើរ) -->
+          <div id="tab-beaconhm" class="tab-pane">
+            <div class="m31-shell">
+              <div class="m31-topbar">
+                <div>
+                  <h3 class="m31-title" style="color:#38bdf8;">&#x1F3AF; PRE-MOVE BEACON HEATMAP (បង្គោលទាយទិសដៅមុនផ្សារដើរ)</h3>
+                  <div class="m31-sub">បង្ហាញបង្គោលគោលដៅ (Liquidity Beacon Pillars) និងគន្លងផ្លូវមុនផ្សាររត់ទៅដល់ដោយផ្អែកលើ Order Flow + Short/Long Liq Walls + DXY</div>
+                </div>
+                <div class="m31-top-btns">
+                  <button id="btn-beaconhm-refresh" type="button" class="close-btn text-cyan">&#x21bb; Refresh</button>
+                  <button id="btn-beaconhm-expand" type="button" class="close-btn text-gold">&#x26F6; Full Screen</button>
+                  <button id="btn-beaconhm-close" type="button" class="close-btn text-red">&#x2715; Close</button>
+                </div>
+              </div>
+              <div class="m31-hero-grid">
+                <div class="m31-hero-card">
+                  <span>ទិសដៅបង្គោលមុន (Pre-Move Direction)</span>
+                  <strong id="bh-dir" class="text-gold">ANALYZING</strong>
+                </div>
+                <div class="m31-hero-card">
+                  <span>&#x1F3AF; បង្គោលគោលដៅ TP1 / TP2</span>
+                  <strong id="bh-tp" class="text-green">---</strong>
+                </div>
+                <div class="m31-hero-card">
+                  <span>&#x1F6E1;&#xFE0F; SL / បង្គោលអន្ទាក់</span>
+                  <strong id="bh-sl" class="text-red">---</strong>
+                </div>
+                <div class="m31-hero-card">
+                  <span>&#x1F4CA; អ្នកទិញ vs អ្នកលក់ + DXY</span>
+                  <strong id="bh-bs" class="text-cyan">---</strong>
+                </div>
+              </div>
+              <div id="beacon-hm-summary" class="text-gold" style="font-size:12px;font-weight:700;margin:6px 0;">កំពុងគណនាបង្គោលទិសដៅមុនផ្សារដើរ...</div>
+              <div class="liq-canvas-box" style="min-height:440px;">
+                <canvas id="beacon-hm-canvas"></canvas>
+              </div>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -1758,6 +1800,6 @@
     <button type="button" data-mjump="history">&#x1F4DC; History</button>
   </nav>
 
-  <script src="app.js?v=20261220nobtc"></script>
+  <script src="app.js?v=20261222beacon"></script>
 </body>
 </html>
