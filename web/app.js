@@ -5777,6 +5777,7 @@
     if (isHmOnly) renderPureHeatmapOnlyPane();
     if (isLiqTab || isHmOnly) renderAllHeatmapModules(d);
     if (document.getElementById("tab-beaconhm")?.classList.contains("active")) drawBeaconHeatmapCanvas(d);
+    if (document.getElementById("tab-itcof")?.classList.contains("active")) renderItcOrderFlowStudio();
     drawTvHeatmapOverlay();
     drawMt5HeatmapOverlay();
   }
@@ -6109,6 +6110,176 @@
     }
     fetchLiqHeatmap(false);
   }
+
+  function renderItcOrderFlowStudio() {
+    const m = state.market;
+    if (!m || !m.analysis) return;
+    const a = m.analysis;
+    const ict = a.ict || {};
+    const of = a.orderFlow || {};
+    const kl = a.keyLevels || {};
+    const candles = Array.isArray(m.candles) ? m.candles.slice(-45) : [];
+    const curPrice = Number(m.price || candles[candles.length - 1]?.c || 0);
+
+    const setT = (id, txt, cls) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.textContent = txt;
+      if (cls) el.className = cls;
+    };
+
+    const hai = computeHeatmapAiAnalysis(state.liqMap || buildFallbackLiqFromMarket(m));
+    const buyPct = Number(of.buyPct ?? 50);
+    const sellPct = Number(of.sellPct ?? 50);
+    const bullFvgTxt = ict.bullFvg ? `${Number(ict.bullFvg.bottom).toFixed(2)} - ${Number(ict.bullFvg.top).toFixed(2)}` : (ict.bullOb ? `OB ${Number(ict.bullOb.bottom).toFixed(2)}-${Number(ict.bullOb.top).toFixed(2)}` : "None");
+    const bearFvgTxt = ict.bearFvg ? `${Number(ict.bearFvg.bottom).toFixed(2)} - ${Number(ict.bearFvg.top).toFixed(2)}` : (ict.bearOb ? `OB ${Number(ict.bearOb.bottom).toFixed(2)}-${Number(ict.bearOb.top).toFixed(2)}` : "None");
+
+    const dirPct = hai.call === "SELL" ? hai.dnPct : hai.upPct;
+    setT("itcof-call", `${hai.call === "BUY" ? "🟢 BUY" : (hai.call === "SELL" ? "🔴 SELL" : "🟡 WAIT")} (${dirPct}%)`, hai.call === "BUY" ? "text-green" : (hai.call === "SELL" ? "text-red" : "text-amber"));
+    setT("itcof-ict", `${(ict.mss || "---").replace("_", " ")} • ${ict.zone || "---"} (${ict.pctInRange ?? "--"}%)`, ict.mss === "BULLISH_MSS" ? "text-green" : (ict.mss === "BEARISH_MSS" ? "text-red" : "text-cyan"));
+    const dSign = Number(of.barDelta || 0) >= 0 ? "+" : "";
+    const cSign = Number(of.cvd || 0) >= 0 ? "+" : "";
+    setT("itcof-of", `BUY ${buyPct.toFixed(0)}% / SELL ${sellPct.toFixed(0)}% • CVD ${cSign}${of.cvd ?? 0} (${of.cvdTrend || "---"})`, buyPct >= 55 ? "text-green" : (sellPct >= 55 ? "text-red" : "text-amber"));
+    setT("itcof-levels", `BSL ${Number(ict.bsl || 0).toFixed(2)} | SSL ${Number(ict.ssl || 0).toFixed(2)} | POC ${Number(of.poc || 0).toFixed(2)}`);
+    setT("itcof-summary", `${hai.summaryKm} • ${hai.flowTag || ""}`);
+
+    const ictEl = document.getElementById("itcof-ict-details");
+    if (ictEl) {
+      ictEl.innerHTML = [
+        `<div><b>Killzone:</b> ${ict.killzone?.name || "---"} (${ict.killzone?.active ? "ACTIVE" : "OFF"})</div>`,
+        `<div><b>Sweep:</b> ${(ict.sweep || "NONE").replace("_", " ")} | <b>Score:</b> ${a.institutionalScore ?? "--"}/100</div>`,
+        `<div><b>Bull FVG / OB:</b> <span class="text-green">${bullFvgTxt}</span></div>`,
+        `<div><b>Bear FVG / OB:</b> <span class="text-red">${bearFvgTxt}</span></div>`,
+        `<div><b>PDH / PDL:</b> ${kl.pdh ? `${Number(kl.pdh).toFixed(2)} / ${Number(kl.pdl).toFixed(2)}` : "---"} | <b>Asia:</b> ${kl.asiaHigh ? `${Number(kl.asiaHigh).toFixed(2)} / ${Number(kl.asiaLow).toFixed(2)}` : "---"}</div>`
+      ].join("");
+    }
+    const ofEl = document.getElementById("itcof-of-details");
+    if (ofEl) {
+      ofEl.innerHTML = [
+        `<div><b>Tape Bias:</b> ${of.tapeBias || "BALANCED"} | <b>Speed:</b> ${of.tapeSpeed || 0} t/m</div>`,
+        `<div><b>Bar Delta / CVD:</b> ${dSign}${of.barDelta ?? 0} / ${cSign}${of.cvd ?? 0} | <b>Div:</b> ${of.cvdDiv || "NONE"}</div>`,
+        `<div><b>Absorption:</b> ${of.absorption || "NONE"} | <b>VA Pos:</b> ${of.vaPos || "---"}</div>`,
+        `<div><b>POC:</b> ${of.poc ? Number(of.poc).toFixed(2) : "---"} | <b>VAH / VAL:</b> ${of.vah && of.val ? `${Number(of.vah).toFixed(2)} / ${Number(of.val).toFixed(2)}` : "---"}</div>`,
+        `<div><b>Live Tick Flow:</b> ${hai.flowTag || "---"}</div>`
+      ].join("");
+    }
+
+    const cvs = document.getElementById("itcof-canvas");
+    if (!cvs || !candles.length) return;
+    const rect = cvs.parentElement.getBoundingClientRect();
+    if (!rect.width) return;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const W = Math.max(300, Math.floor(rect.width - 8));
+    const H = 360;
+    const tw = Math.floor(W * dpr), th = Math.floor(H * dpr);
+    if (cvs.width !== tw) cvs.width = tw;
+    if (cvs.height !== th) cvs.height = th;
+    cvs.style.width = `${W}px`;
+    cvs.style.height = `${H}px`;
+    const ctx = cvs.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    const padL = 16, padR = 76, padT = 18, padB = 24;
+    const plotW = Math.max(120, W - padL - padR);
+    const plotH = Math.max(120, H - padT - padB);
+    let pMin = Infinity, pMax = -Infinity;
+    for (const c of candles) {
+      if (c.l < pMin) pMin = c.l;
+      if (c.h > pMax) pMax = c.h;
+    }
+    for (const lv of [ict.bsl, ict.ssl, of.poc, of.vah, of.val]) {
+      const n = Number(lv);
+      if (Number.isFinite(n) && n > 0 && Math.abs(n - curPrice) < curPrice * 0.08) {
+        if (n < pMin) pMin = n;
+        if (n > pMax) pMax = n;
+      }
+    }
+    if (!Number.isFinite(pMin) || pMax <= pMin) { pMin = curPrice - 5; pMax = curPrice + 5; }
+    const padP = Math.max(0.5, (pMax - pMin) * 0.08);
+    pMin -= padP; pMax += padP;
+    const yOf = (px) => padT + ((pMax - px) / (pMax - pMin)) * plotH;
+
+    ctx.fillStyle = "#060b16";
+    ctx.fillRect(0, 0, W, H);
+
+    // Draw FVG zones across chart
+    for (const fvg of ict.activeFvgs || []) {
+      const yTop = yOf(fvg.top), yBot = yOf(fvg.bottom);
+      if (yBot < padT || yTop > padT + plotH) continue;
+      ctx.fillStyle = fvg.side === "BULL" ? "rgba(16, 185, 129, 0.16)" : "rgba(239, 68, 68, 0.16)";
+      ctx.fillRect(padL, yTop, plotW, Math.max(3, yBot - yTop));
+      ctx.fillStyle = fvg.side === "BULL" ? "#6ee7b7" : "#fca5a5";
+      ctx.font = "bold 10px Inter, sans-serif";
+      ctx.fillText(`${fvg.side} FVG`, padL + 6, Math.max(padT + 10, yTop + 11));
+    }
+
+    // Draw horizontal ICT & Volume Profile levels
+    const drawLv = (px, color, label, dashed) => {
+      const n = Number(px);
+      if (!Number.isFinite(n) || n <= 0) return;
+      const y = yOf(n);
+      if (y < padT || y > padT + plotH) return;
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 1.2;
+      if (dashed) ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      ctx.moveTo(padL, y);
+      ctx.lineTo(padL + plotW, y);
+      ctx.stroke();
+      ctx.restore();
+      ctx.fillStyle = color;
+      ctx.font = "bold 10px Inter, sans-serif";
+      ctx.fillText(`${label} ${n.toFixed(2)}`, padL + plotW + 4, y + 3);
+    };
+    drawLv(ict.bsl, "#f87171", "BSL", true);
+    drawLv(ict.ssl, "#34d399", "SSL", true);
+    drawLv(of.poc, "#fbbf24", "POC", false);
+    drawLv(of.vah, "#38bdf8", "VAH", true);
+    drawLv(of.val, "#38bdf8", "VAL", true);
+
+    // Draw candles
+    const cellW = plotW / Math.max(1, candles.length);
+    const bodyW = Math.max(2, Math.min(9, cellW * 0.56));
+    for (let i = 0; i < candles.length; i++) {
+      const c = candles[i];
+      const cx = padL + (i + 0.5) * cellW;
+      const bull = Number(c.c) >= Number(c.o);
+      ctx.strokeStyle = bull ? "#10b981" : "#ef4444";
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(cx, yOf(c.h));
+      ctx.lineTo(cx, yOf(c.l));
+      ctx.stroke();
+      ctx.fillStyle = bull ? "#10b981" : "#ef4444";
+      ctx.fillRect(cx - bodyW * 0.5, Math.min(yOf(c.o), yOf(c.c)), bodyW, Math.max(1.5, Math.abs(yOf(c.c) - yOf(c.o))));
+    }
+
+    // Current price line
+    if (curPrice > 0) drawLv(curPrice, "#e2e8f0", "NOW", false);
+  }
+
+  function openItcOrderFlowStudio() {
+    const tabBtn = document.querySelector('.tab-btn[data-tab="itcof"]');
+    if (tabBtn) tabBtn.click();
+    const pane = document.getElementById("tab-itcof");
+    if (pane) pane.classList.add("math31-fullscreen");
+    renderItcOrderFlowStudio();
+  }
+  document.getElementById("btn-open-itcof")?.addEventListener("click", openItcOrderFlowStudio);
+  document.querySelector('.tab-btn[data-tab="itcof"]')?.addEventListener("click", () => {
+    setTimeout(renderItcOrderFlowStudio, 30);
+  });
+  document.getElementById("btn-itcof-refresh")?.addEventListener("click", renderItcOrderFlowStudio);
+  document.getElementById("btn-itcof-expand")?.addEventListener("click", () => {
+    const pane = document.getElementById("tab-itcof");
+    if (pane) pane.classList.toggle("math31-fullscreen");
+    renderItcOrderFlowStudio();
+  });
+  document.getElementById("btn-itcof-close")?.addEventListener("click", () => {
+    const pane = document.getElementById("tab-itcof");
+    if (pane) pane.classList.remove("math31-fullscreen");
+  });
 
   function openBeaconHeatmapStudio() {
     const tabBtn = document.querySelector('.tab-btn[data-tab="beaconhm"]');
