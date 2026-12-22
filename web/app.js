@@ -3071,6 +3071,9 @@
             drawLiqHeatmapCanvas(state.liqMap);
             renderAllHeatmapModules(state.liqMap);
           }
+          if (document.getElementById("tab-beaconhm")?.classList.contains("active")) {
+            drawBeaconHeatmapCanvas(state.liqMap);
+          }
           if (state.chartMode === "heatmap-only") {
             renderPureHeatmapOnlyPane();
             renderAllHeatmapModules(state.liqMap);
@@ -5293,11 +5296,39 @@
         ctx.arc(liveX, yCur, isMini ? 2.0 : 2.6, 0, Math.PI * 2);
         ctx.fill();
       }
-      ctx.fillStyle = "#0284c7";
-      ctx.fillRect(W - padR + (isMini ? 10 : 42), yCur - 8, isMini ? 48 : 66, 16);
-      ctx.fillStyle = "#ffffff";
-      ctx.font = isMini ? "bold 9px Consolas, monospace" : "bold 10px Consolas, monospace";
-      ctx.fillText(curPrice.toFixed(2), W - padR + (isMini ? 12 : 45), yCur + 3);
+        ctx.fillStyle = "#0284c7";
+        ctx.fillRect(W - padR + (isMini ? 10 : 42), yCur - 8, isMini ? 48 : 66, 16);
+        ctx.fillStyle = "#ffffff";
+        ctx.font = isMini ? "bold 9px Consolas, monospace" : "bold 10px Consolas, monospace";
+        ctx.fillText(curPrice.toFixed(2), W - padR + (isMini ? 12 : 45), yCur + 3);
+
+      // 🎯 Pre-Move Beacon Target Marker on Live Heatmap
+      if (!isMini && pan === 0 && state.hmBeaconMode !== false) {
+        const haiB = computeHeatmapAiAnalysis(d);
+        const yB = Math.max(padT + 14, Math.min(padT + plotH - 14, yOfLive(haiB.tp1)));
+        const bx = padL + (nBars - 0.5) * cellW;
+        const bClr = haiB.call === "SELL" ? "#f87171" : "#34d399";
+        ctx.save();
+        ctx.setLineDash([4, 3]);
+        ctx.strokeStyle = bClr;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(bx, yCur);
+        ctx.lineTo(padL + plotW - 6, yB);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = bClr;
+        ctx.fillRect(padL + plotW - 8, Math.min(yCur, yB), 4, Math.max(6, Math.abs(yB - yCur)));
+        ctx.beginPath();
+        ctx.arc(padL + plotW - 6, yB, 5.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "rgba(7,11,22,0.88)";
+        ctx.fillRect(padL + plotW - 122, yB - 16, 112, 14);
+        ctx.fillStyle = bClr;
+        ctx.font = "bold 9px Consolas, sans-serif";
+        ctx.fillText(`🎯 បង្គោល $${haiB.tp1.toFixed(2)}`, padL + plotW - 118, yB - 6);
+        ctx.restore();
+      }
 
       // Clear Real-Time BUY vs SELL Pressure HUD on Heatmap
       if (!isMini) {
@@ -5696,8 +5727,175 @@
     if (inlineCard && inlineCard.offsetParent !== null) renderLiqInlineMini(d);
     if (isHmOnly) renderPureHeatmapOnlyPane();
     if (isLiqTab || isHmOnly) renderAllHeatmapModules(d);
+    if (document.getElementById("tab-beaconhm")?.classList.contains("active")) drawBeaconHeatmapCanvas(d);
     drawTvHeatmapOverlay();
     drawMt5HeatmapOverlay();
+  }
+
+  function drawBeaconHeatmapCanvas(d) {
+    const cvs = document.getElementById("beacon-hm-canvas");
+    if (!cvs) return;
+    const data = d || state.liqMap || buildFallbackLiqFromMarket(state.market);
+    if (!data || !Array.isArray(data.rows) || !Array.isArray(data.candles)) return;
+    const rect = cvs.parentElement.getBoundingClientRect();
+    if (!rect.width) return;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const W = Math.max(300, Math.floor(rect.width - 8));
+    const H = 440;
+    const tw = Math.floor(W * dpr), th = Math.floor(H * dpr);
+    if (cvs.width !== tw) cvs.width = tw;
+    if (cvs.height !== th) cvs.height = th;
+    cvs.style.width = `${W}px`;
+    cvs.style.height = `${H}px`;
+    const ctx = cvs.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    const padL = 22, padR = 78, padT = 20, padB = 26;
+    const plotW = Math.max(120, W - padL - padR);
+    const plotH = Math.max(120, H - padT - padB);
+    const histW = Math.floor(plotW * 0.68);
+    const futW = plotW - histW;
+    const nowX = padL + histW;
+
+    const candles = data.candles.slice(-50);
+    const nBars = Math.max(1, candles.length);
+    const rawPMin = Number(data.priceMin || 0);
+    const rawPMax = Number(data.priceMax || 0);
+    const lastC = candles[nBars - 1] || { o: 3650, h: 3660, l: 3640, c: 3650 };
+    const rawCur = Number(data.price || lastC.c);
+    const curPrice = (!Number.isFinite(rawCur) || rawCur <= 0 || rawCur > rawPMax * 1.25 || rawCur < rawPMin * 0.75) ? Number(lastC.c) : rawCur;
+    const hai = computeHeatmapAiAnalysis({ ...data, price: curPrice });
+    const bs = calcHeatmapBuySellStats(data);
+    const pMin = Math.min(rawPMin, hai.sl, hai.tp1, hai.tp2) - 2;
+    const pMax = Math.max(rawPMax, hai.sl, hai.tp1, hai.tp2) + 2;
+    const pSpan = Math.max(1, pMax - pMin);
+    const yOf = (px) => padT + ((pMax - px) / pSpan) * plotH;
+
+    // Update KPI cards & summary
+    const setT = (id, txt, cls) => { const el = document.getElementById(id); if (el) { el.textContent = txt; if (cls) el.className = cls; } };
+    const dirPct = hai.call === "SELL" ? hai.dnPct : hai.upPct;
+    setT("bh-dir", `${hai.call === "BUY" ? "🟢 ឡើង BUY" : (hai.call === "SELL" ? "🔴 ចុះ SELL" : "🟡 WAIT")} (${dirPct}%)`, hai.call === "BUY" ? "text-green" : (hai.call === "SELL" ? "text-red" : "text-amber"));
+    setT("bh-tp", `$${hai.tp1.toFixed(2)} / $${hai.tp2.toFixed(2)}`);
+    setT("bh-sl", `$${hai.sl.toFixed(2)}`);
+    setT("bh-bs", `BUY ${bs.buyPct}% | SELL ${bs.sellPct}%`);
+    setT("beacon-hm-summary", `${hai.summaryKm} • ${hai.trapKm}`);
+
+    ctx.fillStyle = "#060b16";
+    ctx.fillRect(0, 0, W, H);
+
+    // Subtle Future Projection Zone background
+    ctx.fillStyle = "rgba(56, 189, 248, 0.045)";
+    ctx.fillRect(nowX, padT, futW, plotH);
+
+    // Thermal bands across history + projection
+    for (const r of data.rows) {
+      const yTop = yOf(r.high), yBot = yOf(r.low);
+      if (yBot < padT || yTop > padT + plotH) continue;
+      const inten = Number(r.intensity || 0);
+      if (inten < 0.18) continue;
+      const isSell = Number(r.mid) > curPrice;
+      ctx.fillStyle = isSell
+        ? `rgba(239, 68, 68, ${Math.min(0.28, inten * 0.3)})`
+        : `rgba(16, 185, 129, ${Math.min(0.28, inten * 0.3)})`;
+      ctx.fillRect(padL, yTop, plotW, Math.max(2, yBot - yTop));
+    }
+
+    // Candles in history zone
+    const cellW = histW / nBars;
+    const bodyW = Math.max(2, Math.min(8, cellW * 0.55));
+    for (let i = 0; i < nBars; i++) {
+      const c = candles[i];
+      const cx = padL + (i + 0.5) * cellW;
+      const bull = Number(c.c) >= Number(c.o);
+      ctx.strokeStyle = bull ? "#10b981" : "#ef4444";
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.moveTo(cx, yOf(c.h));
+      ctx.lineTo(cx, yOf(c.l));
+      ctx.stroke();
+      ctx.fillStyle = bull ? "#10b981" : "#ef4444";
+      ctx.fillRect(cx - bodyW * 0.5, Math.min(yOf(c.o), yOf(c.c)), bodyW, Math.max(1.5, Math.abs(yOf(c.c) - yOf(c.o))));
+    }
+
+    // NOW divider
+    ctx.setLineDash([4, 4]);
+    ctx.strokeStyle = "rgba(56, 189, 248, 0.55)";
+    ctx.beginPath();
+    ctx.moveTo(nowX, padT);
+    ctx.lineTo(nowX, padT + plotH);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = "#38bdf8";
+    ctx.font = "bold 9.5px Consolas, sans-serif";
+    ctx.fillText("NOW → បង្គោលមុនផ្សារដើរ (PRE-MOVE)", nowX + 8, padT + 14);
+
+    // Draw 3 Beacon Pillars in Future Zone
+    const yCur = yOf(curPrice);
+    const yTp1 = yOf(hai.tp1);
+    const yTp2 = yOf(hai.tp2);
+    const ySl = yOf(hai.sl);
+    const p1X = nowX + futW * 0.52;
+    const p2X = nowX + futW * 0.84;
+
+    // SL / Trap Beacon
+    ctx.fillStyle = "rgba(239, 68, 68, 0.22)";
+    ctx.fillRect(nowX + 12, Math.min(yCur, ySl), 14, Math.max(8, Math.abs(ySl - yCur)));
+    ctx.strokeStyle = "#ef4444";
+    ctx.setLineDash([3, 3]);
+    ctx.beginPath();
+    ctx.moveTo(nowX, ySl);
+    ctx.lineTo(padL + plotW, ySl);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = "#fca5a5";
+    ctx.fillText(`🛑 SL/អន្ទាក់ $${hai.sl.toFixed(2)}`, nowX + 30, ySl - 4);
+
+    // Primary Target Beacon Pillar (TP1 & TP2)
+    const tClr = hai.call === "SELL" ? "#ef4444" : "#10b981";
+    ctx.fillStyle = hai.call === "SELL" ? "rgba(239, 68, 68, 0.28)" : "rgba(16, 185, 129, 0.28)";
+    ctx.fillRect(p1X - 9, Math.min(yCur, yTp1), 18, Math.max(10, Math.abs(yTp1 - yCur)));
+    ctx.fillRect(p2X - 7, Math.min(yTp1, yTp2), 14, Math.max(10, Math.abs(yTp2 - yTp1)));
+
+    // Projected Pre-Move Path: NOW -> slight sweep -> TP1 Beacon -> TP2 Beacon
+    const sweepY = yCur + (hai.call === "SELL" ? -12 : 12);
+    ctx.strokeStyle = tClr;
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.moveTo(nowX, yCur);
+    ctx.lineTo(nowX + futW * 0.18, sweepY);
+    ctx.lineTo(p1X, yTp1);
+    ctx.lineTo(p2X, yTp2);
+    ctx.stroke();
+
+    // Glowing Beacon Target Circles + Labels
+    [
+      { x: p1X, y: yTp1, lbl: `🎯 បង្គោល TP1 $${hai.tp1.toFixed(2)} (${dirPct}%)` },
+      { x: p2X, y: yTp2, lbl: `🚀 TP2 $${hai.tp2.toFixed(2)}` },
+    ].forEach((pt) => {
+      ctx.fillStyle = tClr;
+      ctx.beginPath();
+      ctx.arc(pt.x, pt.y, 6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "rgba(7,11,22,0.88)";
+      const twLbl = ctx.measureText(pt.lbl).width + 10;
+      ctx.fillRect(Math.min(padL + plotW - twLbl, pt.x - twLbl * 0.5), pt.y - 20, twLbl, 14);
+      ctx.fillStyle = hai.call === "SELL" ? "#fecdd3" : "#a7f3d0";
+      ctx.fillText(pt.lbl, Math.min(padL + plotW - twLbl, pt.x - twLbl * 0.5) + 5, pt.y - 9);
+    });
+
+    // Right price axis
+    for (let k = 0; k <= 6; k++) {
+      const yy = padT + (plotH * k) / 6;
+      const pxL = pMax - (pSpan * k) / 6;
+      ctx.fillStyle = "#64748b";
+      ctx.font = "10px Consolas, monospace";
+      ctx.fillText(pxL.toFixed(2), padL + plotW + 8, yy + 3);
+    }
+    ctx.fillStyle = "#0284c7";
+    ctx.fillRect(padL + plotW + 4, yCur - 8, 68, 16);
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "bold 10px Consolas, monospace";
+    ctx.fillText(curPrice.toFixed(2), padL + plotW + 8, yCur + 3);
   }
 
   function drawHeatmapOverlayOnCanvas(cvs, enabledFlag) {
@@ -5863,6 +6061,34 @@
     fetchLiqHeatmap(false);
   }
 
+  function openBeaconHeatmapStudio() {
+    const tabBtn = document.querySelector('.tab-btn[data-tab="beaconhm"]');
+    if (tabBtn) tabBtn.click();
+    const pane = document.getElementById("tab-beaconhm");
+    if (pane) pane.classList.add("math31-fullscreen");
+    drawBeaconHeatmapCanvas(state.liqMap);
+    fetchLiqHeatmap(false);
+  }
+  document.getElementById("btn-open-beaconhm")?.addEventListener("click", openBeaconHeatmapStudio);
+  document.getElementById("btn-beaconhm-refresh")?.addEventListener("click", () => fetchLiqHeatmap(true));
+  document.getElementById("btn-beaconhm-expand")?.addEventListener("click", () => {
+    const pane = document.getElementById("tab-beaconhm");
+    if (pane) pane.classList.toggle("math31-fullscreen");
+    drawBeaconHeatmapCanvas(state.liqMap);
+  });
+  document.getElementById("btn-beaconhm-close")?.addEventListener("click", () => {
+    const pane = document.getElementById("tab-beaconhm");
+    if (pane) pane.classList.remove("math31-fullscreen");
+  });
+  document.getElementById("btn-hm1-beacon")?.addEventListener("click", () => {
+    state.hmBeaconMode = state.hmBeaconMode === false ? true : false;
+    const btn = document.getElementById("btn-hm1-beacon");
+    if (btn) {
+      btn.classList.toggle("active", state.hmBeaconMode !== false);
+      btn.textContent = state.hmBeaconMode !== false ? "🎯 បង្គោលមុន: ON" : "🎯 បង្គោលមុន: OFF";
+    }
+    if (state.chartMode === "heatmap-only") renderPureHeatmapOnlyPane();
+  });
   document.getElementById("btn-open-liqmap")?.addEventListener("click", () => openLiqMapStudio("XAUUSD"));
   document.getElementById("btn-liq-mini-full")?.addEventListener("click", () => openLiqMapStudio());
   document.getElementById("liq-mini-canvas")?.addEventListener("click", () => openLiqMapStudio());
