@@ -3632,25 +3632,55 @@
     state.isDraggingChart = false;
   });
 
-  // Mobile Bottom Quick-Jump Dock (Phone navigation)
+  // Mobile Bottom Navigation Bar (Phone App Style)
+  const mobileMoreSheet = document.getElementById("mobile-more-sheet");
+  const closeMobileMore = () => mobileMoreSheet?.classList.add("hidden");
+  document.getElementById("btn-mobile-more-close")?.addEventListener("click", closeMobileMore);
+
   document.querySelectorAll("#mobile-dock [data-mjump]").forEach((btn) => {
     btn.addEventListener("click", () => {
       const target = btn.dataset.mjump;
-      if (target === "chart") {
+      document.querySelectorAll("#mobile-dock .mnav-btn").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      if (target === "more") {
+        mobileMoreSheet?.classList.toggle("hidden");
+        return;
+      }
+      closeMobileMore();
+      if (target === "overview") {
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      } else if (target === "terminal") {
         els.chartStage?.scrollIntoView({ behavior: "smooth", block: "start" });
-      } else if (target === "forecast") {
-        (document.getElementById("quant-card") || document.getElementById("f10-card"))?.scrollIntoView({ behavior: "smooth", block: "start" });
-      } else if (target === "trade") {
-        document.getElementById("btn-stage-signal")?.scrollIntoView({ behavior: "smooth", block: "center" });
-      } else if (target === "mt5") {
-        const mt5Btn = document.querySelector('#chart-mode-group [data-mode="mt5"]');
-        if (mt5Btn) mt5Btn.click();
-        els.chartStage?.scrollIntoView({ behavior: "smooth", block: "start" });
-      } else if (target === "history") {
-        const hBtn = document.querySelector('.tab-btn[data-tab="history"]');
-        if (hBtn) hBtn.click();
+      } else if (target === "generate") {
+        const aiBox = document.getElementById("ai-analyzer-card") || document.getElementById("hm-ai-box") || document.getElementById("btn-stage-signal");
+        aiBox?.scrollIntoView({ behavior: "smooth", block: "center" });
+        if (typeof fetchAllData === "function") fetchAllData();
+      } else if (target === "signals") {
+        const sBtn = document.querySelector('.tab-btn[data-tab="scanner"]');
+        if (sBtn) sBtn.click();
+        document.querySelector(".ledger-panel")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      } else if (target === "trades") {
+        const pBtn = document.querySelector('.tab-btn[data-tab="positions"]');
+        if (pBtn) pBtn.click();
         document.querySelector(".ledger-panel")?.scrollIntoView({ behavior: "smooth", block: "start" });
       }
+    });
+  });
+
+  document.querySelectorAll("#mobile-more-sheet [data-mmore]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const act = btn.dataset.mmore;
+      closeMobileMore();
+      if (act === "heatmap") document.getElementById("btn-open-liqmap")?.click();
+      else if (act === "beaconhm") document.getElementById("btn-open-beaconhm")?.click();
+      else if (act === "itcof") document.getElementById("btn-open-itcof")?.click();
+      else if (act === "allai") document.getElementById("btn-focus-ai")?.click();
+      else if (act === "math31") document.getElementById("btn-open-math31")?.click();
+      else if (act === "news") document.getElementById("btn-open-news")?.click();
+      else if (act === "mt5") {
+        document.querySelector('#chart-mode-group [data-mode="mt5"]')?.click();
+        els.chartStage?.scrollIntoView({ behavior: "smooth", block: "start" });
+      } else if (act === "plan") document.getElementById("btn-user-plan")?.click();
     });
   });
 
