@@ -17,7 +17,7 @@
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:image" content="https://lirunex-xauusd-dashboard-pro-kyci.vercel.app/assets/brand_banner.jpg" />
   <title>Lirunex XAUUSD Web Trading Dashboard Pro</title>
-  <link rel="stylesheet" href="styles.css?v=20261222itcof" />
+  <link rel="stylesheet" href="styles.css?v=20261222mobilenav" />
 </head>
 <body>
   <!-- Security Login & Membership Gate (7-Day Free Trial, PRO $15, ULTRA $30 • Google & Telegram) -->
@@ -1842,15 +1842,52 @@
     </div>
   </div>
 
-  <!-- Mobile Bottom Quick-Jump Bar (visible on Phone <= 720px) -->
+  <!-- Mobile More Quick-Menu Sheet -->
+  <div id="mobile-more-sheet" class="mobile-more-sheet hidden" aria-hidden="true">
+    <div class="mobile-more-hdr">
+      <span>&#x26A1; Quick Tools (មុខងារបន្ថែម)</span>
+      <button id="btn-mobile-more-close" type="button" class="close-btn">&#x2715;</button>
+    </div>
+    <div class="mobile-more-grid">
+      <button type="button" data-mmore="heatmap">&#x1F525; Liq Heatmap</button>
+      <button type="button" data-mmore="beaconhm">&#x1F3AF; បង្គោលមុន</button>
+      <button type="button" data-mmore="itcof">&#x1F3E6; ITC &amp; OrderFlow</button>
+      <button type="button" data-mmore="allai">&#x1F9E0; ChatGPT + ALL AI</button>
+      <button type="button" data-mmore="math31">&#x1F9EE; មាស 31 Math</button>
+      <button type="button" data-mmore="news">&#x1F4F0; ព័ត៌មានធំមាស</button>
+      <button type="button" data-mmore="mt5">&#x1F5A5; MT5 Web</button>
+      <button type="button" data-mmore="plan">&#x1F451; Plan / Account</button>
+    </div>
+  </div>
+
+  <!-- Mobile Bottom Navigation Bar (Phone App Style) -->
   <nav id="mobile-dock" class="mobile-dock" aria-label="Mobile Quick Navigation">
-    <button type="button" data-mjump="chart">&#x1F4C8; Chart</button>
-    <button type="button" data-mjump="forecast">&#x1F52E; 10m</button>
-    <button type="button" data-mjump="trade">&#x26A1; Signal</button>
-    <button type="button" data-mjump="mt5">&#x1F5A5; MT5 Web</button>
-    <button type="button" data-mjump="history">&#x1F4DC; History</button>
+    <button type="button" class="mnav-btn active" data-mjump="overview">
+      <span class="mnav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></span>
+      <span class="mnav-lbl">Overview</span>
+    </button>
+    <button type="button" class="mnav-btn" data-mjump="terminal">
+      <span class="mnav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M4 4v16h16"/><path d="M9 15V9m0-2v2m0 6v2"/><rect x="7.5" y="9" width="3" height="6" rx="0.6"/><path d="M15 13V7m0-2v2m0 6v2"/><rect x="13.5" y="7" width="3" height="6" rx="0.6"/></svg></span>
+      <span class="mnav-lbl">Terminal</span>
+    </button>
+    <button type="button" class="mnav-btn mnav-gen" data-mjump="generate">
+      <span class="mnav-ico-box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L4 14h7l-1 8 10-12h-7l0-8z"/></svg></span>
+      <span class="mnav-lbl">Generate</span>
+    </button>
+    <button type="button" class="mnav-btn" data-mjump="signals">
+      <span class="mnav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 19v-4M10 19v-8M15 19V7M20 19v-6"/></svg></span>
+      <span class="mnav-lbl">Signals</span>
+    </button>
+    <button type="button" class="mnav-btn" data-mjump="trades">
+      <span class="mnav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg></span>
+      <span class="mnav-lbl">My Trades</span>
+    </button>
+    <button type="button" class="mnav-btn" data-mjump="more">
+      <span class="mnav-ico"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></span>
+      <span class="mnav-lbl">More</span>
+    </button>
   </nav>
 
-  <script src="app.js?v=20261222itcof"></script>
+  <script src="app.js?v=20261222mobilenav"></script>
 </body>
 </html>
