@@ -4,7 +4,8 @@
   const state = {
     activeSymbol: (() => {
       try {
-        return localStorage.getItem("lirunex_active_sym") === "ETHUSD" ? "ETHUSD" : "XAUUSD";
+        const s = localStorage.getItem("lirunex_active_sym");
+        return s === "BTCUSD" ? "BTCUSD" : (s === "ETHUSD" ? "ETHUSD" : "XAUUSD");
       } catch (_) {
         return "XAUUSD";
       }
@@ -21,7 +22,7 @@
     tvSymbol: (() => {
       try {
         const s = localStorage.getItem("lirunex_active_sym");
-        return s === "ETHUSD" ? "BINANCE:ETHUSDT" : "OANDA:XAUUSD";
+        return s === "BTCUSD" ? "BINANCE:BTCUSDT" : (s === "ETHUSD" ? "BINANCE:ETHUSDT" : "OANDA:XAUUSD");
       } catch (_) {
         return "OANDA:XAUUSD";
       }
@@ -4950,7 +4951,7 @@
 
     // 5) Macro DXY Inverse Flow (Gold XAUUSD: DXY↑ -> XAU↓, DXY↓ -> XAU↑)
     const dxyChg = Number(state.market?.macro?.DXY?.chgPct);
-    const isGold = state.activeSymbol !== "ETHUSD";
+    const isGold = state.activeSymbol !== "ETHUSD" && state.activeSymbol !== "BTCUSD";
     if (isGold && Number.isFinite(dxyChg) && Math.abs(dxyChg) >= 0.03) {
       const dxyImpact = Math.min(14, Math.abs(dxyChg) * 22);
       aiScore += dxyChg > 0 ? -dxyImpact : dxyImpact;
