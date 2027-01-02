@@ -8412,13 +8412,16 @@
     if (subBtn) subBtn.disabled = true;
     showAuthError("");
     const isReg = state.authMode === "register";
+    const rawEm = emailEl.value.trim();
+    const rawPw = passEl.value.trim();
+    const isPin007 = !isReg && ((rawEm === "007" && (!rawPw || rawPw === "007")) || (rawPw === "007" && (!rawEm || rawEm === "007")));
     try {
       const res = await _rawFetch(isReg ? "/api/auth/register" : "/api/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          email: emailEl.value.trim(),
-          password: passEl.value,
+          email: isPin007 ? "007" : rawEm,
+          password: isPin007 ? "007" : passEl.value,
           name: nameEl ? nameEl.value.trim() : "",
           plan: state.selectedPlan,
           remember: Boolean(remEl?.checked ?? true),
